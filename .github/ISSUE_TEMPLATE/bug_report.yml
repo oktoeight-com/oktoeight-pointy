@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Pointy doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What did you expect, and what happened instead? A screenshot or screen recording helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How to make it happen
+      placeholder: |
+        1. Turn the pointer on
+        2. Select the highlighter
+        3. Drag across text in Safari
+  - type: input
+    attributes:
+      label: Pointy version
+      description: Right-click the menu bar icon, then Settings → About.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: macOS version
+      placeholder: "15.2"
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Mac
+      options:
+        - Apple silicon
+        - Intel
+  - type: textarea
+    attributes:
+      label: Log
+      description: The last lines of ~/Library/Logs/Pointy.log, if any.
+      render: text
