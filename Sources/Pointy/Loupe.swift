@@ -1,12 +1,13 @@
 import AppKit
+import CoreImage.CIFilterBuiltins
 import CoreMedia
 import ScreenCaptureKit
 
 /// A round glass lens at the fingertip that magnifies the screen under it, live, so it works while
 /// presenting and screen sharing. ScreenCaptureKit streams the display the pointer is on, leaving out
-/// Pointy's own windows so the lens never shows itself. Each frame's IOSurface goes straight into the
-/// lens layers and `contentsRect` picks the part under the pointer, so nothing is copied per frame and
-/// the lens moves with the pointer even between frames.
+/// Pointy's own windows so the lens never shows itself. The part under the pointer is enlarged with
+/// Lanczos scaling and a light sharpen, since a plain stretch of a 1x screen turns text to mush, and
+/// redrawn when a new frame arrives or the pointer moves.
 final class Loupe: NSObject {
     static let magnificationRange: ClosedRange<CGFloat> = 1.5...4
 
@@ -28,21 +29,18 @@ final class Loupe: NSObject {
     }
 
     private let lens = CALayer()
-    /// The magnified picture in rings, outermost first, each a little less magnified than the one inside
-    /// it. Together they squeeze the picture towards the rim the way thick glass bends it.
-    private var bands: [CALayer] = []
-    /// Each ring's outer radius as a fraction of the lens radius, and its magnification as a fraction of
-    /// the centre's.
-    private static let bandShape: [(radius: CGFloat, power: CGFloat)] = {
-        let inner: CGFloat = 0.74
-        let count = 10
-        return (0...count).map { k in
-            let r = 1 - CGFloat(k) * (1 - inner) / CGFloat(count)
-            // Middle of this ring, 0 at the inner edge of the rim and 1 at the outside.
-            let t = k == count ? 0 : (r - (1 - inner) / CGFloat(count) / 2 - inner) / (1 - inner)
-            return (r, 1 / (1 + 0.45 * t * t))
-        }
-    }()
+    /// The magnified picture, one magnification across the whole lens. The glass look comes from the
+    /// shading and rim on top; magnifying the edge less than the middle shows the same text twice.
+    private let picture = CALayer()
+    private let imaging = CIContext(options: [.cacheIntermediates: false])
+    private static let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
+    /// The latest captured frame.
+    private var frame: IOSurfaceRef?
+    /// Pictures drawn for the lens, taken in turn, so the one on screen is never drawn over.
+    private var outputs: [IOSurfaceRef] = []
+    private var nextOutput = 0
+    /// What the picture on screen shows, so an unchanged frame and pointer aren't drawn again.
+    private var drawn: (frame: IOSurfaceRef, centre: CGPoint, magnification: CGFloat)?
     private let shade = CAGradientLayer()
     private let sheen = CAGradientLayer()
     private let outline = CAShapeLayer()
@@ -82,13 +80,8 @@ final class Loupe: NSObject {
         lens.masksToBounds = true
         lens.backgroundColor = NSColor(white: 0.12, alpha: 1).cgColor
         layer.addSublayer(lens)
-        for _ in Loupe.bandShape {
-            let band = CALayer()
-            band.masksToBounds = true
-            band.contentsGravity = .resize
-            lens.addSublayer(band)
-            bands.append(band)
-        }
+        picture.contentsGravity = .resize
+        lens.addSublayer(picture)
 
         // Darker towards the edge, as light leaves the glass at a slant there.
         shade.type = .radial
@@ -209,6 +202,7 @@ final class Loupe: NSObject {
         // 60 frames a second is plenty for what's under the lens; the lens itself moves at the pointer's pace.
         config.minimumFrameInterval = CMTime(value: 1, timescale: 60)
         config.pixelFormat = kCVPixelFormatType_32BGRA
+        config.colorSpaceName = CGColorSpace.sRGB
         config.showsCursor = false
         // The fewest frames in flight ScreenCaptureKit allows. Each is a full-resolution picture of the
         // display, about 60 MB on a 5K one; a frame that finds none free is skipped.
@@ -246,9 +240,11 @@ final class Loupe: NSObject {
         }
         stream = nil
         sink = nil
+        frame = nil
+        drawn = nil
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        bands.forEach { $0.contents = nil }
+        picture.contents = nil
         CATransaction.commit()
     }
 
@@ -271,12 +267,8 @@ final class Loupe: NSObject {
         guard gen == generation else {
             return
         }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        for band in bands {
-            band.contents = surface
-        }
-        CATransaction.commit()
+        frame = surface
+        redraw()
         if !hasFrame {
             hasFrame = true
             updateVisibility()
@@ -304,16 +296,80 @@ final class Loupe: NSObject {
             layOut(radius: r)
         }
         layer.position = cursor
-        // Near the edge of the screen, magnify the part just inside it rather than smearing the edge pixels.
-        let reach = r / (magnification * (Loupe.bandShape.first?.power ?? 1))
-        let c = CGPoint(x: min(max(cursor.x, reach), bounds.width - reach),
-                        y: min(max(cursor.y, reach), bounds.height - reach))
-        for (band, shape) in zip(bands, Loupe.bandShape) {
-            let side = 2 * r * shape.radius / (magnification * shape.power)
-            band.contentsRect = CGRect(x: (c.x - side / 2) / bounds.width, y: (c.y - side / 2) / bounds.height,
-                                       width: side / bounds.width, height: side / bounds.height)
-        }
         CATransaction.commit()
+        redraw()
+    }
+
+    /// Draws the part of the latest frame under the pointer into the lens.
+    private func redraw() {
+        guard isOn, let frame = frame, let cursor = lastCursor, radius > 0, lastBounds.width > 0 else {
+            return
+        }
+        let scale = CGFloat(IOSurfaceGetWidth(frame)) / lastBounds.width
+        let diameter = (2 * radius * scale).rounded()
+        // Near the edge of the screen, magnify the part just inside it rather than smearing the edge pixels.
+        let reach = radius / magnification
+        let c = CGPoint(x: min(max(cursor.x, reach), lastBounds.width - reach) * scale,
+                        y: min(max(cursor.y, reach), lastBounds.height - reach) * scale)
+        if let d = drawn, d.frame === frame, d.centre == c, d.magnification == magnification {
+            return
+        }
+        let source = CIImage(ioSurface: frame, options: [.colorSpace: Loupe.sRGB])
+        let image = Loupe.lensImage(source, centre: c, diameter: diameter, magnification: magnification)
+        guard let out = output(side: Int(diameter)) else {
+            return
+        }
+        let target = CIRenderDestination(ioSurface: out)
+        target.colorSpace = Loupe.sRGB
+        do {
+            try imaging.startTask(toRender: image, to: target).waitUntilCompleted()
+        } catch {
+            Log.write("loupe: drawing failed: \(error.localizedDescription)")
+            return
+        }
+        drawn = (frame, c, magnification)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        picture.contents = out
+        CATransaction.commit()
+    }
+
+    /// The next picture to draw into, made again when the lens changes size.
+    private func output(side: Int) -> IOSurfaceRef? {
+        if outputs.first.map({ IOSurfaceGetWidth($0) != side }) ?? true {
+            let props: [CFString: Any] = [
+                kIOSurfaceWidth: side, kIOSurfaceHeight: side, kIOSurfaceBytesPerElement: 4,
+                kIOSurfacePixelFormat: kCVPixelFormatType_32BGRA,
+            ]
+            outputs = (0..<3).compactMap { _ in IOSurfaceCreate(props as CFDictionary) }
+            if let space = Loupe.sRGB.copyPropertyList() {
+                outputs.forEach { IOSurfaceSetValue($0, kIOSurfaceColorSpace, space) }
+            }
+        }
+        guard !outputs.isEmpty else {
+            return nil
+        }
+        nextOutput = (nextOutput + 1) % outputs.count
+        return outputs[nextOutput]
+    }
+
+    /// The square of `source`, in pixels, `diameter` across, that the lens shows around `centre`. The
+    /// crop starts on whole pixels so the scaling works from the screen's own pixels.
+    static func lensImage(_ source: CIImage, centre: CGPoint, diameter: CGFloat, magnification m: CGFloat) -> CIImage {
+        let side = diameter / m
+        let origin = CGPoint(x: (centre.x - side / 2).rounded(.down), y: (centre.y - side / 2).rounded(.down))
+        let crop = CGRect(origin: origin, size: CGSize(width: side.rounded(.up) + 1, height: side.rounded(.up) + 1))
+        let piece = source.clampedToExtent().cropped(to: crop.insetBy(dx: -3, dy: -3))
+            .transformed(by: CGAffineTransform(translationX: -origin.x, y: -origin.y))
+        let scaled = CIFilter.lanczosScaleTransform()
+        scaled.inputImage = piece
+        scaled.scale = Float(m)
+        scaled.aspectRatio = 1
+        let sharp = CIFilter.unsharpMask()
+        sharp.inputImage = scaled.outputImage
+        sharp.radius = Float(0.5 * m)
+        sharp.intensity = 0.45
+        return (sharp.outputImage ?? piece).cropped(to: CGRect(x: 0, y: 0, width: diameter, height: diameter))
     }
 
     private func layOut(radius r: CGFloat) {
@@ -324,11 +380,7 @@ final class Loupe: NSObject {
         layer.shadowPath = CGPath(ellipseIn: box, transform: nil)
         lens.frame = box
         lens.cornerRadius = r
-        for (band, shape) in zip(bands, Loupe.bandShape) {
-            let br = r * shape.radius
-            band.frame = CGRect(x: r - br, y: r - br, width: 2 * br, height: 2 * br)
-            band.cornerRadius = br
-        }
+        picture.frame = box
         shade.frame = box
         sheen.frame = box
         outline.path = CGPath(ellipseIn: box.insetBy(dx: 0.5, dy: 0.5), transform: nil)

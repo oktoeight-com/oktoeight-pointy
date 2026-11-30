@@ -39,6 +39,39 @@ if CommandLine.arguments.contains("--ax-status") {
     exit(0)
 }
 
+// Draws sample text at 1x and shows it as the loupe magnifies it: plainly stretched on the left, as the
+// loupe draws it on the right (through an IOSurface, as on screen).
+if CommandLine.arguments.contains("--loupe-test") {
+    let out = argument(after: "--loupe-test") ?? "/tmp/loupe.png"
+    let m = CGFloat(argument(after: "--loupe-test", 2).flatMap(Double.init) ?? 2)
+    let w = 400, h = 200
+    let ctx = CGContext.rgba(width: w, height: h)!
+    ctx.setFillColor(CGColor(gray: 0.13, alpha: 1))
+    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+    for (i, size) in [11.0, 13.0, 15.0, 20.0].enumerated() {
+        NSAttributedString(string: "Andrew Morrison 9:20 AM – Pointy 0.2.0", attributes: [
+            .font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor(white: 0.92, alpha: 1),
+        ]).draw(at: CGPoint(x: 8, y: 160 - CGFloat(i) * 40))
+    }
+    let source = CIImage(cgImage: ctx.makeImage()!)
+    let side: CGFloat = 300
+    let centre = CGPoint(x: 120, y: 110)
+    let imaging = CIContext()
+    let stretched = source.cropped(to: CGRect(x: centre.x - side / m / 2, y: centre.y - side / m / 2, width: side / m, height: side / m))
+        .transformed(by: CGAffineTransform(translationX: -(centre.x - side / m / 2), y: -(centre.y - side / m / 2)))
+        .transformed(by: CGAffineTransform(scaleX: m, y: m))
+    let lens = Loupe.lensImage(source, centre: centre, diameter: side, magnification: m)
+    let surface = IOSurfaceCreate([kIOSurfaceWidth: Int(side), kIOSurfaceHeight: Int(side), kIOSurfaceBytesPerElement: 4,
+                                   kIOSurfacePixelFormat: kCVPixelFormatType_32BGRA] as [CFString: Any] as CFDictionary)!
+    try? imaging.startTask(toRender: lens, to: CIRenderDestination(ioSurface: surface)).waitUntilCompleted()
+    let back = CIImage(ioSurface: surface)
+    let sheet = stretched.composited(over: back.transformed(by: CGAffineTransform(translationX: side + 10, y: 0)))
+    let image = imaging.createCGImage(sheet, from: CGRect(x: 0, y: 0, width: 2 * side + 10, height: side))
+    writePNG(image.map { NSBitmapImageRep(cgImage: $0) }, to: out)
+    exit(0)
+}
+
 if CommandLine.arguments.contains("--toolbar-test") {
     _ = NSApplication.shared
     let bar = Toolbar()
