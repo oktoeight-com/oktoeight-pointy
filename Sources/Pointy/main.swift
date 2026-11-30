@@ -90,6 +90,9 @@ if CommandLine.arguments.contains("--toolbar-test") {
     if CommandLine.arguments.contains("--fade") {
         writePNG(bar.snapshot(.fadeTray), to: out.replacingOccurrences(of: ".png", with: "-fade.png"))
     }
+    if CommandLine.arguments.contains("--tip") {
+        writePNG(bar.snapshot(.tip), to: out.replacingOccurrences(of: ".png", with: "-tip.png"))
+    }
     if CommandLine.arguments.contains("--shapes") {
         writePNG(bar.snapshot(.shapeTray), to: out.replacingOccurrences(of: ".png", with: "-shapes.png"))
     }

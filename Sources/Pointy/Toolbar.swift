@@ -24,6 +24,16 @@ final class Toolbar {
     /// Runs `onPress` when clicked, and takes the first click although its panel never becomes key.
     private class Button: NSButton {
         var onPress: (() -> Void)?
+        /// Shows and hides the toolbar's own tooltip; set by the toolbar.
+        static var onHover: ((Button, Bool) -> Void)?
+
+        /// What the toolbar's tooltip says. Kept from AppKit, whose tooltips look nothing like the
+        /// toolbar and don't show while Pointy isn't the active app.
+        var tip: String?
+        override var toolTip: String? {
+            get { nil }
+            set { tip = newValue }
+        }
 
         override init(frame: NSRect) {
             super.init(frame: frame)
@@ -100,13 +110,16 @@ final class Toolbar {
 
         override func mouseEntered(with event: NSEvent) {
             setHover(0.12)
+            Button.onHover?(self, true)
         }
 
         override func mouseExited(with event: NSEvent) {
             setHover(0)
+            Button.onHover?(self, false)
         }
 
         override func mouseDown(with event: NSEvent) {
+            Button.onHover?(self, false)
             setHover(0.24)
             super.mouseDown(with: event)   // tracks the press until the button is let go
             let inside = window.map { bounds.contains(convert($0.mouseLocationOutsideOfEventStream, from: nil)) } ?? false
@@ -183,6 +196,12 @@ final class Toolbar {
     private let trayStack = NSStackView()
     private var hint: Panel?
     private var hintHide: DispatchWorkItem?
+    /// The tooltip for the button under the pointer, in the toolbar's own dark glass.
+    private let tipPanel: Panel
+    private let tipRow = NSStackView()
+    private var tipShow: DispatchWorkItem?
+    /// Until then, moving to another button shows its tooltip at once rather than after the pause.
+    private var tipWarmUntil = Date.distantPast
 
     var frame: CGRect { openTray != nil ? panel.frame.union(tray.frame) : panel.frame }
 
@@ -191,6 +210,15 @@ final class Toolbar {
                                   insets: NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10), interactive: true)
         tray = Toolbar.makePanel(size: CGSize(width: 200, height: 40), radius: 14, row: trayStack, spacing: 2,
                                  insets: NSEdgeInsets(top: 5, left: 6, bottom: 5, right: 6), interactive: true)
+        tipPanel = Toolbar.makePanel(size: CGSize(width: 120, height: 28), radius: 9, row: tipRow, spacing: 6,
+                                     insets: NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10), interactive: false)
+        Button.onHover = { [weak self] button, inside in
+            if inside {
+                self?.scheduleTip(for: button)
+            } else {
+                self?.hideTip()
+            }
+        }
 
         handButton.onPress = { [weak self] in
             self?.toggleHands()
@@ -468,7 +496,7 @@ final class Toolbar {
     private func refreshKeys() {
         let on = Preferences.showShortcuts
         keysButton.lit = on
-        keysButton.toolTip = on ? "Shortcuts show on screen. Click to hide them" : "Show shortcuts on screen"
+        keysButton.toolTip = on ? "Hide shortcuts on screen" : "Show shortcuts on screen"
     }
 
     private func refreshZoom() {
@@ -483,6 +511,7 @@ final class Toolbar {
         if hidden {
             setTray(nil)
             hideHint()
+            hideTip()
         }
         panel.alphaValue = hidden ? 0 : (revealed ? 1 : 0)
     }
@@ -745,7 +774,7 @@ final class Toolbar {
     }
 
     enum Part {
-        case bar, inkTray, fadeTray, handsTray, shapeTray, whiteboardTray, hint
+        case bar, inkTray, fadeTray, handsTray, shapeTray, whiteboardTray, hint, tip
     }
 
     /// Renders one part on a dark backdrop, for --toolbar-test.
@@ -771,6 +800,9 @@ final class Toolbar {
             window = tray
         case .hint:
             window = hint
+        case .tip:
+            showTip(keysButton.tip ?? "", over: keysButton)
+            window = tipPanel
         }
         guard let view = window?.contentView else {
             return nil
@@ -783,6 +815,76 @@ final class Toolbar {
         view.cacheDisplay(in: view.bounds, to: rep)
         view.layer?.backgroundColor = nil
         return rep
+    }
+
+    private func scheduleTip(for button: Button) {
+        tipShow?.cancel()
+        guard let tip = button.tip, !tip.isEmpty else {
+            hideTip()
+            return
+        }
+        let show = DispatchWorkItem { [weak self, weak button] in
+            guard let self = self, let button = button, button.window?.isVisible == true else {
+                return
+            }
+            self.showTip(tip, over: button)
+        }
+        tipShow = show
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Date() < tipWarmUntil ? 0 : 0.45), execute: show)
+    }
+
+    /// Shows `tip` centred above `button`, and above the open tray when that is in the way. A shortcut at
+    /// the end, written "Undo  (⌘Z)", is set apart in a dimmer colour.
+    private func showTip(_ tip: String, over button: Button) {
+        tipRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        var title = tip
+        var keys: String?
+        if let open = tip.range(of: "  ("), tip.hasSuffix(")") {
+            title = String(tip[..<open.lowerBound])
+            keys = String(tip[open.upperBound..<tip.index(before: tip.endIndex)])
+        }
+        let text = NSMutableAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: 12.5, weight: .medium),
+            .foregroundColor: NSColor.white,
+        ])
+        if let keys = keys {
+            text.append(NSAttributedString(string: "  " + keys, attributes: [
+                .font: NSFont.systemFont(ofSize: 12.5, weight: .semibold),
+                .foregroundColor: NSColor(white: 1, alpha: 0.55),
+            ]))
+        }
+        tipRow.addArrangedSubview(NSTextField(labelWithAttributedString: text))
+        tipRow.layoutSubtreeIfNeeded()
+        tipPanel.setContentSize(tipRow.fittingSize)
+        guard let window = button.window else {
+            return
+        }
+        let r = window.convertToScreen(button.convert(button.bounds, to: nil))
+        var top = window.frame.maxY
+        if window === panel, openTray != nil, tray.frame.minX < r.maxX, tray.frame.maxX > r.minX {
+            top = tray.frame.maxY
+        }
+        let size = tipPanel.frame.size
+        var x = (r.midX - size.width / 2).rounded()
+        if let screen = window.screen?.visibleFrame {
+            x = min(max(x, screen.minX + 8), screen.maxX - size.width - 8)
+        }
+        tipPanel.setFrameOrigin(CGPoint(x: x, y: top + 8))
+        tipPanel.invalidateShadow()
+        tipPanel.orderFrontRegardless()
+        tipPanel.alphaValue = 1
+        tipWarmUntil = .distantFuture
+    }
+
+    private func hideTip() {
+        tipShow?.cancel()
+        tipShow = nil
+        if tipPanel.alphaValue > 0 {
+            // Moving straight on to the next button shows its tooltip without the pause.
+            tipWarmUntil = Date().addingTimeInterval(0.4)
+        }
+        tipPanel.alphaValue = 0
+        tipPanel.orderOut(nil)
     }
 
     /// Shows the hint row above the toolbar, and hides it after `seconds` unless another hint replaces it first.
@@ -865,6 +967,7 @@ final class Toolbar {
     func rejoinAllSpaces() {
         panel.rejoinAllSpaces()
         tray.rejoinAllSpaces()
+        tipPanel.rejoinAllSpaces()
     }
 
     func show() {
@@ -875,6 +978,7 @@ final class Toolbar {
     func hide() {
         setInkOpen(false)
         hideHint()
+        hideTip()
         revealed = false
         panel.alphaValue = 0
         panel.orderOut(nil)
@@ -887,6 +991,7 @@ final class Toolbar {
         revealed = value
         if !value {
             setInkOpen(false)
+            hideTip()
         }
         panel.ignoresMouseEvents = !value
         NSAnimationContext.runAnimationGroup { ctx in
