@@ -409,6 +409,7 @@ final class OverlayController {
     private func shiftChanged(_ flags: NSEvent.ModifierFlags) {
         if armView.ink.isDrawing {
             armView.ink.arrow = OverlayController.wantsArrow()
+            armView.ink.even = OverlayController.wantsEven()
         }
         guard Preferences.doubleShiftClickThrough else {
             return
@@ -806,6 +807,7 @@ final class OverlayController {
             ink.begin(at: start, width: armView.inkWidth)
         }
         ink.arrow = OverlayController.wantsArrow()
+        ink.even = OverlayController.wantsEven()
         ink.extend(to: p)
         if ink.isHighlighting {
             findText(from: start, to: p)
@@ -855,6 +857,11 @@ final class OverlayController {
 
     private static func wantsArrow() -> Bool {
         CGEventSource.flagsState(.hidSystemState).contains(.maskCommand)
+    }
+
+    /// ⇧ keeps a shape's sides equal: a square or a circle.
+    private static func wantsEven() -> Bool {
+        CGEventSource.flagsState(.hidSystemState).contains(.maskShift)
     }
 
     private func localMouse() -> CGPoint? {

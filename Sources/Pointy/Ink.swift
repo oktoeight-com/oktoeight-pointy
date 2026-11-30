@@ -92,6 +92,25 @@ final class Ink {
         }
     }
 
+    /// Keeps the rectangle a square and the ellipse a circle, while ⇧ is held.
+    var even = false {
+        didSet {
+            if even != oldValue {
+                redraw()
+            }
+        }
+    }
+
+    /// Where a shape's box ends: at the pointer, or with ⇧ at the corner of a square towards it, as
+    /// big as the box's longer side.
+    private func boxEnd(_ first: CGPoint, _ last: CGPoint) -> CGPoint {
+        guard even, strokeTool == .rectangle || strokeTool == .ellipse else {
+            return last
+        }
+        let side = max(abs(last.x - first.x), abs(last.y - first.y))
+        return CGPoint(x: first.x + (last.x < first.x ? -side : side), y: first.y + (last.y < first.y ? -side : side))
+    }
+
     private var stroke: CAShapeLayer?
     private var points: [CGPoint] = []
 
@@ -468,7 +487,7 @@ final class Ink {
     private var isArrow: Bool { arrow && strokeTool == .pen }
 
     private func lineLength() -> CGFloat {
-        if let first = points.first, let last = points.last {
+        if let first = points.first, let last = points.last.map({ boxEnd(points[0], $0) }) {
             switch strokeTool {
             case .rectangle:
                 return 2 * (abs(last.x - first.x) + abs(last.y - first.y))
@@ -563,14 +582,14 @@ final class Ink {
         switch strokeTool {
         case .rectangle:
             path = CGMutablePath()
-            let last = points.last ?? first
+            let last = boxEnd(first, points.last ?? first)
             path.addRect(CGRect(x: min(first.x, last.x), y: min(first.y, last.y),
                                 width: abs(last.x - first.x), height: abs(last.y - first.y)))
         case .ellipse:
             // Drawn in the box dragged out, like the rectangle, starting at the top so a trail eraser
             // goes round it the way a hand would.
             path = CGMutablePath()
-            path.addLines(between: ellipsePoints(first, points.last ?? first))
+            path.addLines(between: ellipsePoints(first, boxEnd(first, points.last ?? first)))
         case .highlighter:
             path = CGMutablePath()
             if let lines = textLines {
@@ -620,9 +639,10 @@ final class Ink {
         }
         switch strokeTool {
         case .rectangle:
+            let last = boxEnd(first, last)
             return ([[first, CGPoint(x: last.x, y: first.y), last, CGPoint(x: first.x, y: last.y), first]], 0)
         case .ellipse:
-            return ([ellipsePoints(first, last)], 0)
+            return ([ellipsePoints(first, boxEnd(first, last))], 0)
         case .pen where isArrow:
             var lines = [[first, last]]
             let length = hypot(last.x - first.x, last.y - first.y)

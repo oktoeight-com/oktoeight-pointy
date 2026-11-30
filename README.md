@@ -75,6 +75,7 @@ right-click the menu bar icon and choose **Check for Updates**.
 | Click | Tap, or type or place a number with the text or numbers tool |
 | Drag | Draw with the selected tool |
 | Hold **⌘** while drawing with the pen | Draw a straight arrow |
+| Hold **⇧** while drawing a rectangle or ellipse | Draw a square or circle |
 | Hold **⌥** | Click your apps for a moment, or tap and draw while clicks go through |
 | Double-tap **⇧** | Switch between drawing and clicking your apps |
 | **⌘Z**, **⇧⌘Z** | Undo and redo the drawing |

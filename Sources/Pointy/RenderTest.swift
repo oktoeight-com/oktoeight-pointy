@@ -55,6 +55,7 @@ enum RenderTest {
                     view.ink.extend(to: CGPoint(x: 40 + t * (target.x - 60), y: 120 + t * (target.y - 140) + 30 * sin(t * 9)))
                 }
                 view.ink.arrow = env["POINTY_ARROW"] != nil
+                view.ink.even = env["POINTY_EVEN"] != nil
                 // The eraser test draws a pen line first, then rubs across its middle.
                 if view.ink.tool == .eraser {
                     view.ink.end()
