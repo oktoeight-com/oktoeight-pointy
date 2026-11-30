@@ -362,6 +362,9 @@ final class OverlayController {
         }
         // The window list changes with the Space, so scan for menus and covers again on the next tick.
         defer { lastMenuScan = .distantPast }
+        // A whiteboard belongs to the Space it was opened on; it would otherwise cover the next one too.
+        // Its drawing stays, and opening the whiteboard again shows it.
+        closeWhiteboards()
         let onSpace = window.isOnActiveSpace
         Log.write("space changed, overlay on active space=\(onSpace)")
         if onSpace {
@@ -665,6 +668,20 @@ final class OverlayController {
         toolbar.setHistory(canUndo: board.ink.canUndo, canRedo: board.ink.canRedo)
         refreshBoards()
         wake()
+    }
+
+    /// Closes the whiteboard on every display.
+    private func closeWhiteboards() {
+        for board in boards.values where board.style != nil {
+            if board.display == currentDisplay {
+                setWhiteboard(nil)
+            } else {
+                // That display shows its screen drawing again, kept on its board while the pointer is away.
+                board.setStyle(nil)
+                board.park(board.ink)
+            }
+        }
+        refreshBoards()
     }
 
     /// The whiteboard on the pointer's display, for the shortcut and links: opens the last style, or closes it.
