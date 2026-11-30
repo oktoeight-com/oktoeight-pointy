@@ -64,7 +64,7 @@ if CommandLine.arguments.contains("--loupe-test") {
     let lens = Loupe.lensImage(source, centre: centre, diameter: side, magnification: m)
     let surface = IOSurfaceCreate([kIOSurfaceWidth: Int(side), kIOSurfaceHeight: Int(side), kIOSurfaceBytesPerElement: 4,
                                    kIOSurfacePixelFormat: kCVPixelFormatType_32BGRA] as [CFString: Any] as CFDictionary)!
-    try? imaging.startTask(toRender: lens, to: CIRenderDestination(ioSurface: surface)).waitUntilCompleted()
+    _ = try? imaging.startTask(toRender: lens, to: CIRenderDestination(ioSurface: surface)).waitUntilCompleted()
     let back = CIImage(ioSurface: surface)
     let sheet = stretched.composited(over: back.transformed(by: CGAffineTransform(translationX: side + 10, y: 0)))
     let image = imaging.createCGImage(sheet, from: CGRect(x: 0, y: 0, width: 2 * side + 10, height: side))
