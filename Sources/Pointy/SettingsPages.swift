@@ -127,6 +127,9 @@ private struct GeneralPage: View {
                     MenuPicker(selection: model.binding({ Preferences.handInScreenshots }, { Preferences.handInScreenshots = $0 }),
                                choices: [("Hide the hand", false), ("Keep the hand", true)])
                 }
+                Row("Hide the hand while scrolling", detail: "It comes back as soon as the mouse moves.") {
+                    SettingSwitch(isOn: model.binding({ Preferences.hideWhileScrolling }, { Preferences.hideWhileScrolling = $0 }))
+                }
                 if Preferences.pointerMode {
                     Row("Fade the hand when the mouse rests",
                         detail: "It comes back as soon as the mouse moves. While you present in tap mode, it stays.") {

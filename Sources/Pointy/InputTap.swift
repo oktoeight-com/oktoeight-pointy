@@ -16,6 +16,10 @@ final class InputTap {
     var onKeystroke: ((Keystroke) -> Void)?
     /// A ⌥-scroll while `loupeScroll` is on, in points: positive to magnify more.
     var onLoupeScroll: ((CGFloat) -> Void)?
+    /// A scroll that goes on to the app, at most every tenth of a second.
+    var onScroll: (() -> Void)?
+    /// When `onScroll` last went out; only read and written on the tap's thread.
+    private var lastScrollNote = Date.distantPast
 
     /// Takes ⌥-scrolls to change the loupe's magnification, while the loupe is on.
     var loupeScroll: Bool {
@@ -250,6 +254,10 @@ final class InputTap {
         if type == .scrollWheel {
             let flags = event.flags.intersection([.maskCommand, .maskShift, .maskControl, .maskAlternate])
             guard current.loupeScroll, flags == .maskAlternate else {
+                if Date().timeIntervalSince(lastScrollNote) > 0.1 {
+                    lastScrollNote = Date()
+                    DispatchQueue.main.async { [weak self] in self?.onScroll?() }
+                }
                 return Unmanaged.passUnretained(event)
             }
             let delta = CGFloat(event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1))

@@ -139,6 +139,7 @@ enum Preferences {
         case tapSound, interactKeepsHand, pointerMode, turnOnAtLaunch, doubleShiftClickThrough, interactKey
         case inkChoice, showToolbar, showMenuBarIcon, showInkButton, pointerStyle
         case restFade, restFadeSeconds, handInScreenshots, textFont, shapeTool, whiteboardStyle, showShortcuts
+        case hideWhileScrolling
         case loupeMagnification, loupeSize
     }
 
@@ -161,7 +162,7 @@ enum Preferences {
             Key.swingHeight.rawValue: 1.0,
             Key.tapRing.rawValue: true,
             Key.restFadeSeconds.rawValue: 3.0,
-            Key.showShortcuts.rawValue: true,
+            Key.hideWhileScrolling.rawValue: true,
             Key.loupeMagnification.rawValue: 2.0,
             Key.loupeSize.rawValue: 0.16,
         ])
@@ -314,6 +315,12 @@ enum Preferences {
     }
 
     /// In pointer mode, the hand fades out after the mouse rests this long, and back in when it moves.
+    /// Fades the hand while the page scrolls under it, until the mouse moves.
+    static var hideWhileScrolling: Bool {
+        get { bool(.hideWhileScrolling) }
+        set { set(newValue, .hideWhileScrolling) }
+    }
+
     static var restFade: Bool {
         get { bool(.restFade) }
         set { set(newValue, .restFade) }

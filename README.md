@@ -21,7 +21,8 @@
   stay until you clear them. Undo takes back a mistake. Each display keeps its own drawing.
 - **Whiteboard.** Draw on a white, black or glass board over the screen.
 - **Shortcuts on screen.** Shortcuts like ⌘K and modifier-clicks like ⌃-click show at the bottom of
-  the screen, so people can follow along. Ordinary typing never shows.
+  the screen, so people can follow along. Ordinary typing never shows. Turn it on with the toolbar's
+  keyboard button.
 - **Spotlight.** Dim everything except the area around the pointer.
 - **Loupe.** A glass lens at the fingertip magnifies the screen under it, live.
 - **Screenshot.** Copy or save the screen with your drawing on it.
@@ -106,7 +107,8 @@ the screen for the toolbar:
   draw and over the toolbar. Set its size and magnification in **Settings → Appearance**.
 - **Whiteboard.** Opens a board on the display the pointer is on, in white, black or glass (a blur
   of the screen behind). The board has its own drawing; close it and the screen's drawing is back.
-- **Keyboard.** Shows or hides shortcuts on screen, the same as the setting in **Settings → Appearance**.
+- **Keyboard.** Shows or hides shortcuts on screen (off at first), the same as the setting in
+  **Settings → Appearance**.
 - **Screenshot.** Copies the screen with your drawing to the clipboard, or saves it to the folder set
   in **Settings → Drawing** (the Desktop at first). The toolbar stays out of the picture.
 - **×.** Clears the drawing and turns the pointer off.
@@ -124,6 +126,9 @@ hand stays on, clicks, drags and scrolls reach your apps as normal, and Esc goes
 - Hold **⌥** to tap and draw.
 - Double-tap **⇧** to stay in tap mode until you double-tap again. In tap mode, **Esc** turns the
   pointer off.
+
+While you scroll, the hand fades so it doesn't sit over what you're reading, and comes back when
+the mouse moves. Turn this off in **Settings → General**.
 
 To have the hand from login, turn on **Open Pointy when you log in** and **Turn the pointer on
 when Pointy opens**.

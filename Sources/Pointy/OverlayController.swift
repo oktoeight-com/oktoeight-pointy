@@ -129,6 +129,14 @@ final class OverlayController {
             }
             self?.noteButtonEvent()
         }
+        // Reading down a page, the hand would sit over the text; it fades until the mouse moves again.
+        inputTap.onScroll = { [weak self] in
+            guard let self = self, self.isActive, Preferences.hideWhileScrolling, self.downPoint == nil,
+                  !self.armView.ink.isDrawing, !self.normalCursor else {
+                return
+            }
+            self.armView.setResting(true)
+        }
         inputTap.onKeystroke = { [weak self] stroke in
             guard let self = self, let screen = self.currentScreen() else {
                 return
