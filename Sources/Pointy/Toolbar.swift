@@ -635,9 +635,9 @@ final class Toolbar {
         case .whiteboard:
             for style in WhiteboardStyle.allCases {
                 let b = Toolbar.makeButton(image: Toolbar.boardDot(style), tip: style.title, side: 30)
+                // The tray stays open, so you can try the styles; drawing or clicking elsewhere closes it.
                 b.onPress = { [weak self] in
                     self?.onWhiteboard?(style)
-                    self?.setTray(nil)
                 }
                 round(b)
                 whiteboardButtons[style] = b
