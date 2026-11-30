@@ -37,6 +37,8 @@ final class Automation {
             selectStyle(argument)
         case "sound":
             setSound(argument)
+        case "loupe":
+            setLoupe(argument)
         case "settings":
             openSettings()
         default:
@@ -63,6 +65,19 @@ final class Automation {
             overlay.soundOn.toggle()
         default:
             Log.write("unknown sound value: \(value ?? "")")
+        }
+    }
+
+    private func setLoupe(_ value: String?) {
+        switch value {
+        case "on":
+            overlay.setLoupe(true)
+        case "off":
+            overlay.setLoupe(false)
+        case "toggle", nil:
+            overlay.toggleLoupe()
+        default:
+            Log.write("unknown loupe value: \(value ?? "")")
         }
     }
 

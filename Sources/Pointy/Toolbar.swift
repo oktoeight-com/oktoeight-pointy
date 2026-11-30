@@ -7,6 +7,7 @@ final class Toolbar {
     var onUndo: (() -> Void)?
     var onRedo: (() -> Void)?
     var onSpotlight: (() -> Void)?
+    var onLoupe: (() -> Void)?
     /// Takes a screenshot: to a file when true, else to the clipboard.
     var onScreenshot: ((Bool) -> Void)?
     var onToggleClicks: (() -> Void)?
@@ -151,6 +152,7 @@ final class Toolbar {
     private let undoButton = Toolbar.makeButton(symbol: "arrow.uturn.backward", tip: "Undo  (⌘Z)")
     private let redoButton = Toolbar.makeButton(symbol: "arrow.uturn.forward", tip: "Redo  (⇧⌘Z)")
     private let spotlightButton = Toolbar.makeButton(symbol: "flashlight.off.fill", tip: "Spotlight: dim everything but the pointer")
+    private let loupeButton = Toolbar.makeButton(symbol: "magnifyingglass", tip: "Loupe: magnify under the pointer  (\(Preferences.loupeShortcut.display))")
     private let cameraButton = Toolbar.makeButton(symbol: "camera.viewfinder", tip: "Screenshot with your drawing")
     private var clicksThrough = false
     private var currentTool = InkTool.pen
@@ -239,6 +241,10 @@ final class Toolbar {
             self?.onSpotlight?()
         }
         stack.addArrangedSubview(spotlightButton)
+        loupeButton.onPress = { [weak self] in
+            self?.onLoupe?()
+        }
+        stack.addArrangedSubview(loupeButton)
         cameraButton.onPress = { [weak self] in
             guard let self = self else {
                 return
@@ -391,6 +397,10 @@ final class Toolbar {
         spotlightButton.image = NSImage(systemSymbolName: on ? "flashlight.on.fill" : "flashlight.off.fill",
                                         accessibilityDescription: "Spotlight")?.withSymbolConfiguration(config)
         spotlightButton.lit = on
+    }
+
+    func setLoupe(_ on: Bool) {
+        loupeButton.lit = on
     }
 
     /// Hides the toolbar and its tray for a moment, so a screenshot leaves them out.

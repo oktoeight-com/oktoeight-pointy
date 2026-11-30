@@ -12,6 +12,14 @@ final class InputTap {
     var onCapture: ((Bool) -> Void)?
     /// ⌘Z (false) or ⇧⌘Z (true) while `undoKeys` is on.
     var onUndoKey: ((Bool) -> Void)?
+    /// A ⌥-scroll while `loupeScroll` is on, in points: positive to magnify more.
+    var onLoupeScroll: ((CGFloat) -> Void)?
+
+    /// Takes ⌥-scrolls to change the loupe's magnification, while the loupe is on.
+    var loupeScroll: Bool {
+        get { lock.withLock { state.loupeScroll } }
+        set { lock.withLock { state.loupeScroll = newValue } }
+    }
 
     /// Takes ⌘Z and ⇧⌘Z for the drawing, while clicks tap and draw rather than reach apps.
     var undoKeys: Bool {
@@ -29,6 +37,7 @@ final class InputTap {
         var capture: Capture?
         var captureKeys: [CaptureKey] = []
         var undoKeys = false
+        var loupeScroll = false
     }
 
     /// While a screenshot tool runs, it gets the real cursor and every click. ⌘⇧4 ends with the click or
@@ -135,7 +144,8 @@ final class InputTap {
             (1 << CGEventType.leftMouseDragged.rawValue) |
             (1 << CGEventType.rightMouseDragged.rawValue) |
             (1 << CGEventType.otherMouseDragged.rawValue) |
-            (1 << CGEventType.keyDown.rawValue)
+            (1 << CGEventType.keyDown.rawValue) |
+            (1 << CGEventType.scrollWheel.rawValue)
 
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         guard let tap = CGEvent.tapCreate(
@@ -233,6 +243,17 @@ final class InputTap {
             }
             noteKey(event, capturing: current.capture != nil, keys: current.captureKeys)
             return Unmanaged.passUnretained(event)
+        }
+        if type == .scrollWheel {
+            let flags = event.flags.intersection([.maskCommand, .maskShift, .maskControl, .maskAlternate])
+            guard current.loupeScroll, flags == .maskAlternate else {
+                return Unmanaged.passUnretained(event)
+            }
+            let delta = CGFloat(event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1))
+            if delta != 0 {
+                DispatchQueue.main.async { [weak self] in self?.onLoupeScroll?(delta) }
+            }
+            return nil
         }
         if let capture = current.capture {
             let isUp = type == .leftMouseUp || type == .rightMouseUp || type == .otherMouseUp

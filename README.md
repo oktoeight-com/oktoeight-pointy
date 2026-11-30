@@ -20,6 +20,7 @@
   eraser. Click to place numbers, or to type text you can move and resize later. Drawings fade on their own, or
   stay until you clear them. Undo takes back a mistake.
 - **Spotlight.** Dim everything except the area around the pointer.
+- **Loupe.** A glass lens at the fingertip magnifies the screen under it, live.
 - **Screenshot.** Copy or save the screen with your drawing on it.
 - **Pick a hand.** 36 hands, from plush toys to robots.
 - **Keep it on.** Pointer mode lets you use the hand as your everyday cursor.
@@ -75,6 +76,8 @@ right-click the menu bar icon and choose **Check for Updates**.
 | Double-tap **⇧** | Switch between drawing and clicking your apps |
 | **⌘Z**, **⇧⌘Z** | Undo and redo the drawing |
 | **⌃⌥X** | Clear the drawing |
+| **⌃⌥Z** | Turn the loupe on or off |
+| Hold **⌥** and scroll | Change the loupe's magnification, while it's on |
 | **Esc** | Clear the drawing and turn the pointer off |
 
 ⌘Z, ⇧⌘Z and Esc work this way while clicks tap and draw. While clicks go through to your apps,
@@ -92,6 +95,8 @@ the screen for the toolbar:
 - **Ink, fade, undo, redo and erase all.** The ink button sets the colour (rainbow or a solid colour)
   and line size, and the fade button sets how lines fade.
 - **Spotlight.** Dims the screen except for a circle around the pointer.
+- **Loupe.** Magnifies the screen under the fingertip, 1.5× to 4×. The lens steps aside while you
+  draw. Set the magnification in **Settings → Appearance**.
 - **Screenshot.** Copies the screen with your drawing to the clipboard, or saves it to the folder set
   in **Settings → Drawing** (the Desktop at first). The toolbar stays out of the picture.
 - **×.** Clears the drawing and turns the pointer off, like Esc.
@@ -117,8 +122,8 @@ when Pointy opens**.
 
 - **Accessibility** lets Pointy turn clicks into taps and drawings, and lets the highlighter find
   where text sits on screen. Pointy asks for it when it first opens.
-- **Screen Recording** is only needed for the toolbar's screenshot button. macOS asks the first time
-  you use it.
+- **Screen Recording** is only needed for the toolbar's screenshot button and the loupe. macOS asks
+  the first time you use them.
 
 Pointy has no accounts and no analytics. It only goes online to check for updates and download them
 from GitHub. It keeps a log of what it does in
@@ -156,6 +161,7 @@ open -g pointy://toggle
 | `pointy://clear` | Clear the drawing |
 | `pointy://style/<id>` | Pick a hand by its id, such as `robot`, and turn it on |
 | `pointy://sound/on`, `pointy://sound/off`, `pointy://sound/toggle` | Tap sound |
+| `pointy://loupe/on`, `pointy://loupe/off`, `pointy://loupe/toggle` | Loupe; turning it on turns the pointer on |
 | `pointy://settings` | Open Settings |
 
 Scripts can read the current state, and every hand's id, from

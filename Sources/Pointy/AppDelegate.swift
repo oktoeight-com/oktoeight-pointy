@@ -14,8 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var clearItem: NSMenuItem?
     private var soundItem: NSMenuItem?
     private var toolbarItem: NSMenuItem?
-    private var toggleHotKey: UInt32?
-    private var clearHotKey: UInt32?
+    private var hotKeys: [ShortcutKind: UInt32] = [:]
     private lazy var automation = Automation(overlay: overlay) { [weak self] in
         self?.openSettings()
     }
@@ -147,8 +146,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func setupSettings() {
-        settings.model.registerShortcut = { [weak self] s, isToggle in
-            self?.apply(s, isToggle: isToggle) ?? false
+        settings.model.registerShortcut = { [weak self] s, kind in
+            self?.apply(s, for: kind) ?? false
         }
         settings.model.updater = Updater.isAvailable ? updater : nil
         settings.onClose = { [weak self] in
@@ -197,46 +196,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         permissionItem?.isHidden = AXIsProcessTrusted()
     }
 
-    /// Saves a shortcut and registers both, or puts the old one back if the new keys can't be registered.
-    private func apply(_ s: Shortcut, isToggle: Bool) -> Bool {
-        let old = isToggle ? Preferences.toggleShortcut : Preferences.clearShortcut
-        let save: (Shortcut) -> Void = isToggle ? { Preferences.toggleShortcut = $0 } : { Preferences.clearShortcut = $0 }
+    /// Saves a shortcut and registers it, or puts the old one back if the new keys can't be registered.
+    private func apply(_ s: Shortcut, for kind: ShortcutKind) -> Bool {
+        let old = Preferences.shortcut(kind)
         unregisterHotKeys()
-        save(s)
-        if registerHotKeys() {
+        Preferences.setShortcut(s, kind)
+        registerHotKeys()
+        if hotKeys[kind] != nil {
             return true
         }
         unregisterHotKeys()
-        save(old)
+        Preferences.setShortcut(old, kind)
         registerHotKeys()
         return false
     }
 
-    @discardableResult
-    private func registerHotKeys() -> Bool {
-        guard toggleHotKey == nil, clearHotKey == nil else {
-            return true
+    /// Registers each shortcut that isn't registered yet. One that another app holds stays unregistered
+    /// without keeping the others from working.
+    private func registerHotKeys() {
+        for kind in ShortcutKind.allCases where hotKeys[kind] == nil {
+            let s = Preferences.shortcut(kind)
+            hotKeys[kind] = HotKeyCenter.shared.register(keyCode: s.keyCode, modifiers: s.modifiers) { [weak self] in
+                self?.hotKeyPressed(kind)
+            }
         }
-        let t = Preferences.toggleShortcut
-        let c = Preferences.clearShortcut
-        toggleHotKey = HotKeyCenter.shared.register(keyCode: t.keyCode, modifiers: t.modifiers) { [weak self] in
-            self?.overlay.toggle()
+    }
+
+    private func hotKeyPressed(_ kind: ShortcutKind) {
+        switch kind {
+        case .toggle: overlay.toggle()
+        case .clear: overlay.clearInk()
+        case .loupe: overlay.toggleLoupe()
         }
-        clearHotKey = HotKeyCenter.shared.register(keyCode: c.keyCode, modifiers: c.modifiers) { [weak self] in
-            self?.overlay.clearInk()
-        }
-        return toggleHotKey != nil && clearHotKey != nil
     }
 
     private func unregisterHotKeys() {
-        if let id = toggleHotKey {
-            HotKeyCenter.shared.unregister(id)
-        }
-        if let id = clearHotKey {
-            HotKeyCenter.shared.unregister(id)
-        }
-        toggleHotKey = nil
-        clearHotKey = nil
+        hotKeys.values.forEach(HotKeyCenter.shared.unregister)
+        hotKeys = [:]
     }
 
     @objc private func toggle() {
