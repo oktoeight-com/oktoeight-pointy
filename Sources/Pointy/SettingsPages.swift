@@ -82,10 +82,13 @@ private struct GeneralPage: View {
             }
             Card(title: "Shortcuts") {
                 Row("Turn the pointer on or off") {
-                    ShortcutField(shortcut: Preferences.toggleShortcut, model: model) { model.applyShortcut($0, toggle: true) }
+                    ShortcutField(shortcut: Preferences.toggleShortcut, model: model) { model.applyShortcut($0, for: .toggle) }
                 }
                 Row("Clear the drawing") {
-                    ShortcutField(shortcut: Preferences.clearShortcut, model: model) { model.applyShortcut($0, toggle: false) }
+                    ShortcutField(shortcut: Preferences.clearShortcut, model: model) { model.applyShortcut($0, for: .clear) }
+                }
+                Row("Turn the loupe on or off", detail: "Magnifies the screen under the fingertip. Turns the pointer on too.") {
+                    ShortcutField(shortcut: Preferences.loupeShortcut, model: model) { model.applyShortcut($0, for: .loupe) }
                 }
             }
             if let error = model.shortcutError {
@@ -172,6 +175,24 @@ private struct AppearancePage: View {
                 }
             }
             pointer
+            loupe
+        }
+    }
+
+    private var loupe: some View {
+        Card(title: "Loupe") {
+            Row("Magnification", detail: "While the loupe is on, hold ⌥ and scroll to change it.") {
+                HStack(spacing: 10) {
+                    Slider(value: model.binding({ Preferences.loupeMagnification }, { Preferences.loupeMagnification = ($0 * 10).rounded() / 10 }),
+                           in: Double(Loupe.magnificationRange.lowerBound)...Double(Loupe.magnificationRange.upperBound))
+                        .frame(width: 180)
+                        .focusable(false)
+                    Text(String(format: "%.1f×", Preferences.loupeMagnification))
+                        .font(.system(size: 12).monospacedDigit())
+                        .foregroundColor(.secondary)
+                        .frame(width: 36, alignment: .trailing)
+                }
+            }
         }
     }
 

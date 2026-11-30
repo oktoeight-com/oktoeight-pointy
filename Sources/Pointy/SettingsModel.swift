@@ -41,9 +41,8 @@ final class SettingsModel: ObservableObject {
     @Published var section: SettingsSection = .general
     @Published private var revision = 0
 
-    /// Saves and registers a shortcut: the toggle one when the flag is true, else the clear one.
-    /// Returns false, keeping the old shortcut, when another app holds the keys.
-    var registerShortcut: ((Shortcut, Bool) -> Bool)?
+    /// Saves and registers a shortcut. Returns false, keeping the old shortcut, when another app holds the keys.
+    var registerShortcut: ((Shortcut, ShortcutKind) -> Bool)?
     var onRecording: ((Bool) -> Void)?
     var updater: Updater?
     @Published var shortcutError: String?
@@ -67,15 +66,16 @@ final class SettingsModel: ObservableObject {
         revision += 1
     }
 
-    /// Applies a recorded shortcut. Refuses one the other shortcut already uses, or one another app holds.
-    func applyShortcut(_ s: Shortcut, toggle: Bool) -> Bool {
-        let other = toggle ? Preferences.clearShortcut : Preferences.toggleShortcut
-        if s.keyCode == other.keyCode && s.modifiers == other.modifiers {
-            let job = toggle ? "clear the drawing" : "turn the pointer on or off"
-            shortcutError = "\(s.display) is already the shortcut to \(job). Pick a different shortcut."
+    /// Applies a recorded shortcut. Refuses one another shortcut already uses, or one another app holds.
+    func applyShortcut(_ s: Shortcut, for kind: ShortcutKind) -> Bool {
+        if let other = ShortcutKind.allCases.first(where: { other in
+            let o = Preferences.shortcut(other)
+            return other != kind && s.keyCode == o.keyCode && s.modifiers == o.modifiers
+        }) {
+            shortcutError = "\(s.display) is already the shortcut to \(other.job). Pick a different shortcut."
             return false
         }
-        let ok = registerShortcut?(s, toggle) ?? false
+        let ok = registerShortcut?(s, kind) ?? false
         shortcutError = ok ? nil : "\(s.display) is already used by another app. Pick a different shortcut."
         return ok
     }
@@ -114,8 +114,9 @@ final class SettingsModel: ObservableObject {
             return
         }
         Preferences.resetAll()
-        _ = registerShortcut?(.toggleDefault, true)
-        _ = registerShortcut?(.clearDefault, false)
+        for kind in ShortcutKind.allCases {
+            _ = registerShortcut?(kind.fallback, kind)
+        }
         shortcutError = nil
         revision += 1
     }

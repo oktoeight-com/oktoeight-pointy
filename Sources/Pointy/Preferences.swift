@@ -9,6 +9,29 @@ struct Shortcut: Equatable {
 
     static let toggleDefault = Shortcut(keyCode: UInt32(kVK_ANSI_H), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥H")
     static let clearDefault = Shortcut(keyCode: UInt32(kVK_ANSI_X), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥X")
+    static let loupeDefault = Shortcut(keyCode: UInt32(kVK_ANSI_Z), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥Z")
+}
+
+/// The global shortcuts, each saved and registered on its own.
+enum ShortcutKind: CaseIterable {
+    case toggle, clear, loupe
+
+    /// What the shortcut does, to finish "the shortcut to …".
+    var job: String {
+        switch self {
+        case .toggle: return "turn the pointer on or off"
+        case .clear: return "clear the drawing"
+        case .loupe: return "turn the loupe on or off"
+        }
+    }
+
+    var fallback: Shortcut {
+        switch self {
+        case .toggle: return .toggleDefault
+        case .clear: return .clearDefault
+        case .loupe: return .loupeDefault
+        }
+    }
 }
 
 enum InteractKey: String, CaseIterable {
@@ -106,11 +129,13 @@ enum Preferences {
     enum Key: String, CaseIterable {
         case toggleShortcut = "shortcut.toggle"
         case clearShortcut = "shortcut.clear"
+        case loupeShortcut = "shortcut.loupe"
         case pointerSize, showShadow, fadeSeconds, penSize, trailDelay, trailSpeed, swingHeight, tapRing, screenshotFolder
         case handSound = "sound.hands"
         case tapSound, interactKeepsHand, pointerMode, turnOnAtLaunch, doubleShiftClickThrough, interactKey
         case inkChoice, showToolbar, showMenuBarIcon, showInkButton, pointerStyle
         case restFade, restFadeSeconds, handInScreenshots, textFont, shapeTool, whiteboardStyle, showShortcuts
+        case loupeMagnification
     }
 
     /// Registers the defaults that aren't false or empty the first time a setting is read.
@@ -133,6 +158,7 @@ enum Preferences {
             Key.tapRing.rawValue: true,
             Key.restFadeSeconds.rawValue: 3.0,
             Key.showShortcuts.rawValue: true,
+            Key.loupeMagnification.rawValue: 2.0,
         ])
         return defaults
     }()
@@ -145,6 +171,33 @@ enum Preferences {
     static var clearShortcut: Shortcut {
         get { loadShortcut(.clearShortcut) ?? .clearDefault }
         set { saveShortcut(newValue, .clearShortcut) }
+    }
+
+    static var loupeShortcut: Shortcut {
+        get { loadShortcut(.loupeShortcut) ?? .loupeDefault }
+        set { saveShortcut(newValue, .loupeShortcut) }
+    }
+
+    static func shortcut(_ kind: ShortcutKind) -> Shortcut {
+        switch kind {
+        case .toggle: return toggleShortcut
+        case .clear: return clearShortcut
+        case .loupe: return loupeShortcut
+        }
+    }
+
+    static func setShortcut(_ s: Shortcut, _ kind: ShortcutKind) {
+        switch kind {
+        case .toggle: toggleShortcut = s
+        case .clear: clearShortcut = s
+        case .loupe: loupeShortcut = s
+        }
+    }
+
+    /// How many times the loupe magnifies, within `Loupe.magnificationRange`.
+    static var loupeMagnification: Double {
+        get { double(.loupeMagnification) }
+        set { set(newValue, .loupeMagnification) }
     }
 
     static let pointerSizeRange: ClosedRange<CGFloat> = 0.08...0.20

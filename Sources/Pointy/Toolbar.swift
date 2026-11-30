@@ -9,6 +9,7 @@ final class Toolbar {
     var onSpotlight: (() -> Void)?
     /// Opens the whiteboard in a style, or closes it with nil.
     var onWhiteboard: ((WhiteboardStyle?) -> Void)?
+    var onLoupe: (() -> Void)?
     /// Takes a screenshot: to a file when true, else to the clipboard.
     var onScreenshot: ((Bool) -> Void)?
     var onToggleClicks: (() -> Void)?
@@ -153,6 +154,7 @@ final class Toolbar {
     private let undoButton = Toolbar.makeButton(symbol: "arrow.uturn.backward", tip: "Undo  (⌘Z)")
     private let redoButton = Toolbar.makeButton(symbol: "arrow.uturn.forward", tip: "Redo  (⇧⌘Z)")
     private let spotlightButton = Toolbar.makeButton(symbol: "flashlight.off.fill", tip: "Spotlight: dim everything but the pointer")
+    private let loupeButton = Toolbar.makeButton(symbol: "magnifyingglass", tip: "Loupe: magnify under the pointer  (\(Preferences.loupeShortcut.display))")
     private let cameraButton = Toolbar.makeButton(symbol: "camera.viewfinder", tip: "Screenshot with your drawing")
     private let whiteboardButton = Toolbar.makeButton(symbol: "rectangle.inset.filled", tip: "Whiteboard")
     private var whiteboard: WhiteboardStyle?
@@ -247,6 +249,10 @@ final class Toolbar {
             self?.onSpotlight?()
         }
         stack.addArrangedSubview(spotlightButton)
+        loupeButton.onPress = { [weak self] in
+            self?.onLoupe?()
+        }
+        stack.addArrangedSubview(loupeButton)
         // Opens the last whiteboard with its styles to switch between, and a second click closes it.
         whiteboardButton.onPress = { [weak self] in
             guard let self = self else {
@@ -432,6 +438,10 @@ final class Toolbar {
         spotlightButton.image = NSImage(systemSymbolName: on ? "flashlight.on.fill" : "flashlight.off.fill",
                                         accessibilityDescription: "Spotlight")?.withSymbolConfiguration(config)
         spotlightButton.lit = on
+    }
+
+    func setLoupe(_ on: Bool) {
+        loupeButton.lit = on
     }
 
     /// Hides the toolbar and its tray for a moment, so a screenshot leaves them out.

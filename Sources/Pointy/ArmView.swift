@@ -18,6 +18,7 @@ final class ArmView: NSView {
 
     /// The drawing on the display the pointer is on. Each display has its own (see Board).
     private(set) var ink = Ink()
+    let loupe = Loupe()
     var held = false
     var inkWidth: CGFloat { max(2, max(3, bounds.height * 0.0055) * Preferences.penSize) }
 
@@ -41,6 +42,7 @@ final class ArmView: NSView {
     var pointerHidden = false {
         didSet {
             updateVisibility()
+            loupe.suppressed = pointerHidden
         }
     }
 
@@ -81,6 +83,7 @@ final class ArmView: NSView {
         wantsLayer = true
         root.addSublayer(ink.layer)
         root.addSublayer(spotlight)
+        root.addSublayer(loupe.layer)
         root.addSublayer(ripples)
         root.addSublayer(group)
         setUpSpotlight()
@@ -370,6 +373,7 @@ final class ArmView: NSView {
     func aim(cursor realCursor: CGPoint) {
         lastCursor = realCursor
         placeSpotlight(realCursor)
+        loupe.place(cursor: realCursor, in: bounds, drawing: ink.isDrawing)
         let swing = swingOffset(bounds.height)
         let cursor = CGPoint(x: realCursor.x + swing.x, y: realCursor.y + swing.y)
         if !badge.isHidden {

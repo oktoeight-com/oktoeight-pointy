@@ -237,6 +237,16 @@ final class OverlayController {
         toolbar.onWhiteboard = { [weak self] style in
             self?.setWhiteboard(style)
         }
+        toolbar.onLoupe = { [weak self] in
+            self?.toggleLoupe()
+        }
+        armView.loupe.onFailure = { [weak self] in
+            self?.loupeTurnedOff()
+            self?.toolbar.showHint([("Loupe", "couldn't capture the screen. Check Screen Recording in System Settings")], for: 5)
+        }
+        inputTap.onLoupeScroll = { [weak self] delta in
+            self?.armView.loupe.zoom(by: delta)
+        }
         toolbar.onScreenshot = { [weak self] toFile in
             self?.takeScreenshot(toFile: toFile)
         }
@@ -656,6 +666,42 @@ final class OverlayController {
 
     var whiteboardStyle: WhiteboardStyle? { currentDisplay.flatMap { boards[$0] }?.style }
 
+    func toggleLoupe() {
+        setLoupe(!(isActive && armView.loupe.isOn))
+    }
+
+    /// Turns the loupe on or off. Turning it on turns the pointer on too, and asks for Screen Recording
+    /// the first time, since the loupe shows a live picture of the screen.
+    func setLoupe(_ on: Bool) {
+        guard on else {
+            armView.loupe.setOn(false, screen: nil)
+            loupeTurnedOff()
+            return
+        }
+        if !isActive {
+            activate()
+        }
+        guard isActive, let screen = currentScreen() else {
+            return
+        }
+        guard CGPreflightScreenCaptureAccess() else {
+            CGRequestScreenCaptureAccess()
+            toolbar.showHint([("Screen Recording", "allow Pointy in System Settings, then turn the loupe on again")], for: 6)
+            revealUntil = Date().addingTimeInterval(6)
+            wake()
+            return
+        }
+        armView.loupe.setOn(true, screen: screen)
+        toolbar.setLoupe(armView.loupe.isOn)
+        inputTap.loupeScroll = armView.loupe.isOn
+        wake()
+    }
+
+    private func loupeTurnedOff() {
+        toolbar.setLoupe(false)
+        inputTap.loupeScroll = false
+    }
+
     /// Set while a screenshot is taken, so the toolbar and the tool badge stay out of it.
     private var shooting = false
 
@@ -911,6 +957,7 @@ final class OverlayController {
         toolbar.setWhiteboard(nil)
         armView.spotlightOn = false
         toolbar.setSpotlight(false)
+        setLoupe(false)
         inputTap.undoKeys = false
         window.ignoresMouseEvents = true
         window.orderOut(nil)
@@ -961,6 +1008,10 @@ final class OverlayController {
             Log.write(normal ? "real cursor (\(why)) \(at)" : "pointer back \(at)")
             normalCursor = normal
             armView.pointerHidden = normal && !(inputTap.capturing && Preferences.handInScreenshots)
+            // The loupe stays while only the interact key brought the cursor back, so you can ⌥-scroll its
+            // magnification and click what it magnifies.
+            armView.loupe.suppressed = armView.pointerHidden
+                && !(interacting && !overMenu && !ownMenuOpen && !overCover && !inputTap.capturing)
             if normal {
                 CursorHider.show()
             } else {
@@ -1240,6 +1291,7 @@ final class OverlayController {
             window.setFrame(screen.frame, display: false)
             armView.frame = NSRect(origin: .zero, size: screen.frame.size)
             toolbar.place(on: screen)
+            armView.loupe.follow(screen)
         }
 
         if mouse != lastMouse {
