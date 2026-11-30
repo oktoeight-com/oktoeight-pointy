@@ -70,6 +70,37 @@ if CommandLine.arguments.contains("--toolbar-test") {
     exit(0)
 }
 
+// Prints the labels of sample shortcuts on the current keyboard layout, and renders the pill showing the last few.
+if CommandLine.arguments.contains("--keystroke-test") {
+    _ = NSApplication.shared
+    let strokes: [Keystroke] = [
+        .key(code: 40, flags: .maskCommand, isRepeat: false),                          // ⌘K
+        .key(code: 4, flags: [.maskControl, .maskAlternate], isRepeat: false),         // ⌃⌥H
+        .key(code: 6, flags: [.maskCommand, .maskShift], isRepeat: false),             // ⇧⌘Z
+        .key(code: 27, flags: .maskCommand, isRepeat: false),                          // ⌘ and the key left of =
+        .key(code: 49, flags: .maskCommand, isRepeat: false),                          // ⌘ Space
+        .key(code: 53, flags: [], isRepeat: false),                                    // Esc
+        .key(code: 123, flags: [.maskAlternate, .maskShift], isRepeat: false),         // ⌥⇧←
+        .key(code: 116, flags: .maskAlternate, isRepeat: false),                       // ⌥ Page Up
+        .key(code: 120, flags: .maskControl, isRepeat: false),                         // ⌃F2
+        .key(code: 0, flags: [], isRepeat: false),                                     // a: typing, hidden
+        .key(code: 0, flags: .maskShift, isRepeat: false),                             // A: typing, hidden
+        .key(code: 19, flags: .maskAlternate, isRepeat: false),                        // ⌥2 (@ in Norwegian): typing, hidden
+        .key(code: 49, flags: .maskAlternate, isRepeat: false),                        // ⌥ Space: typing, hidden
+        .click(right: false, flags: .maskControl),                                     // ⌃ Click
+        .click(right: false, flags: [.maskCommand, .maskShift]),                       // ⇧⌘ Click
+        .click(right: true, flags: .maskAlternate),                                    // ⌥ Right Click
+        .click(right: false, flags: []),                                               // plain click: hidden
+    ]
+    for stroke in strokes {
+        print(stroke.label ?? "(hidden)")
+    }
+    let display = KeystrokeDisplay()
+    let out = argument(after: "--keystroke-test") ?? "/tmp/keystrokes.png"
+    writePNG(display.snapshot([strokes[0], strokes[2], strokes[2], strokes[2], strokes[13]]), to: out)
+    exit(0)
+}
+
 // Prints the highlighter's lines of text between two points, given top-left screen coordinates.
 if CommandLine.arguments.contains("--text-lines-test") {
     let n = (1...4).compactMap { argument(after: "--text-lines-test", $0).flatMap(Double.init) }
