@@ -82,7 +82,7 @@ right-click the menu bar icon and choose **Check for Updates**.
 | **⌃⌥Z** | Turn the loupe on or off |
 | **⌃⌥W** | Open or close the whiteboard |
 | Hold **⌥** and scroll | Change the loupe's magnification, while it's on |
-| **Esc** | Turn everything off: the drawing, loupe, spotlight, whiteboard and pointer |
+| **Esc** | Close the loupe, spotlight and whiteboard; with none of them open, clear the drawing and turn the pointer off |
 
 ⌘Z, ⇧⌘Z and Esc work this way while clicks tap and draw. While clicks go through to your apps,
 those keys go to your apps too, except Esc while the loupe, spotlight or whiteboard is on.
@@ -108,7 +108,7 @@ the screen for the toolbar:
 - **Keyboard.** Shows or hides shortcuts on screen, the same as the setting in **Settings → Appearance**.
 - **Screenshot.** Copies the screen with your drawing to the clipboard, or saves it to the folder set
   in **Settings → Drawing** (the Desktop at first). The toolbar stays out of the picture.
-- **×.** Clears the drawing and turns the pointer off, like Esc.
+- **×.** Clears the drawing and turns the pointer off.
 
 To hide the toolbar, turn off **Show Toolbar** in the menu bar icon's right-click menu.
 

@@ -1063,11 +1063,39 @@ final class OverlayController {
         }
     }
 
+    /// Turns off the loupe, the spotlight and the whiteboard. False when none of them was on.
+    private func closeCovers() -> Bool {
+        var closed = false
+        if armView.loupe.isOn {
+            setLoupe(false)
+            closed = true
+        }
+        if armView.spotlightOn {
+            armView.spotlightOn = false
+            toolbar.setSpotlight(false)
+            closed = true
+        }
+        if whiteboardStyle != nil {
+            setWhiteboard(nil)
+            closed = true
+        }
+        if closed {
+            wake()
+        }
+        return closed
+    }
+
     private func setEscEnabled(_ enabled: Bool) {
         if enabled && isActive && escHotKey == nil {
-            // One press turns everything off: the drawing, loupe, spotlight, whiteboard and pointer.
+            // Esc first closes what covers the screen (loupe, spotlight, whiteboard) and leaves the hand, the
+            // drawing and the mode as they were; with none of those open it turns the pointer off.
             escHotKey = HotKeyCenter.shared.register(keyCode: UInt32(kVK_Escape), modifiers: 0) { [weak self] in
-                self?.exit()
+                guard let self = self else {
+                    return
+                }
+                if !self.closeCovers() {
+                    self.exit()
+                }
             }
         }
         if !enabled, let id = escHotKey {
