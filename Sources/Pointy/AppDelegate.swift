@@ -124,6 +124,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             item.isVisible = Preferences.showMenuBarIcon
         }
+        observeMenuBarChanges()
+    }
+
+    // The status button keeps the layout of the menu bar it was drawn on. Moving to a display with a different
+    // menu bar height or scale (a notched laptop to an external screen) clips the symbol until the image is set
+    // again, so set it again whenever the button's screen or the display setup changes.
+    private func observeMenuBarChanges() {
+        let center = NotificationCenter.default
+        let refresh: (Notification) -> Void = { [weak self] note in
+            guard let self = self else {
+                return
+            }
+            if let window = note.object as? NSWindow, window !== self.statusItem.button?.window {
+                return
+            }
+            DispatchQueue.main.async { self.updateIcon() }
+        }
+        center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: refresh)
+        center.addObserver(forName: NSWindow.didChangeScreenNotification, object: nil, queue: .main, using: refresh)
+        center.addObserver(forName: NSWindow.didChangeBackingPropertiesNotification, object: nil, queue: .main, using: refresh)
     }
 
     private func setupSettings() {
