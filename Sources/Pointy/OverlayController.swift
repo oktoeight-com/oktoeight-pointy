@@ -1000,8 +1000,10 @@ final class OverlayController {
         let keepHand = Preferences.interactKeepsHand || Preferences.pointerMode
         let normal = overCover || inputTap.capturing || (!drawing && !keepHand && ((interacting && !through) || overMenu || ownMenuOpen))
         // Esc cancels a screenshot rather than turning the pointer off.
-        // While the loupe is on, Esc turns it off even when other keys go to your apps.
-        setEscEnabled(menuRects.isEmpty && !ownMenuOpen && (!through || armView.loupe.isOn) && !inputTap.capturing
+        // While something covers the screen (loupe, spotlight, whiteboard), Esc ends it even when other keys
+        // go to your apps, since there's no other quick way out.
+        let covering = armView.loupe.isOn || armView.spotlightOn || whiteboardStyle != nil
+        setEscEnabled(menuRects.isEmpty && !ownMenuOpen && (!through || covering) && !inputTap.capturing
                       && !textEditor.isEditing)
 
         if normal != normalCursor {
@@ -1063,16 +1065,9 @@ final class OverlayController {
 
     private func setEscEnabled(_ enabled: Bool) {
         if enabled && isActive && escHotKey == nil {
+            // One press turns everything off: the drawing, loupe, spotlight, whiteboard and pointer.
             escHotKey = HotKeyCenter.shared.register(keyCode: UInt32(kVK_Escape), modifiers: 0) { [weak self] in
-                // The loupe goes first, since it hides what's under it; a second Esc turns the pointer off.
-                guard let self = self else {
-                    return
-                }
-                if self.armView.loupe.isOn {
-                    self.setLoupe(false)
-                } else {
-                    self.exit()
-                }
+                self?.exit()
             }
         }
         if !enabled, let id = escHotKey {
