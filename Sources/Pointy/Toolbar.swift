@@ -774,7 +774,7 @@ final class Toolbar {
     }
 
     enum Part {
-        case bar, inkTray, fadeTray, handsTray, shapeTray, whiteboardTray, hint, tip
+        case bar, inkTray, fadeTray, handsTray, shapeTray, whiteboardTray, hint, tip, tipAfter(Int)
     }
 
     /// Renders one part on a dark backdrop, for --toolbar-test.
@@ -802,6 +802,12 @@ final class Toolbar {
             window = hint
         case .tip:
             showTip(keysButton.tip ?? "", over: keysButton)
+            window = tipPanel
+        case .tipAfter(let which):
+            // Tips shown one after another, as when moving along the bar.
+            for b in [whiteboardButton, keysButton, loupeButton, undoButton].prefix(which + 1) {
+                showTip(b.tip ?? "", over: b)
+            }
             window = tipPanel
         }
         guard let view = window?.contentView else {
@@ -853,9 +859,12 @@ final class Toolbar {
                 .foregroundColor: NSColor(white: 1, alpha: 0.55),
             ]))
         }
-        tipRow.addArrangedSubview(NSTextField(labelWithAttributedString: text))
-        tipRow.layoutSubtreeIfNeeded()
-        tipPanel.setContentSize(tipRow.fittingSize)
+        // Sized from the text alone and always one line, so a tooltip never keeps the shape of the one before.
+        let label = NSTextField(labelWithAttributedString: text)
+        label.maximumNumberOfLines = 1
+        label.cell?.wraps = false
+        tipPanel.setContentSize(CGSize(width: ceil(label.intrinsicContentSize.width) + 20, height: Toolbar.tipHeight))
+        tipRow.addArrangedSubview(label)
         guard let window = button.window else {
             return
         }
@@ -875,6 +884,8 @@ final class Toolbar {
         tipPanel.alphaValue = 1
         tipWarmUntil = .distantFuture
     }
+
+    private static let tipHeight: CGFloat = 28
 
     private func hideTip() {
         tipShow?.cancel()

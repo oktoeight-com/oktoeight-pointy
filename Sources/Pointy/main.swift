@@ -92,6 +92,9 @@ if CommandLine.arguments.contains("--toolbar-test") {
     }
     if CommandLine.arguments.contains("--tip") {
         writePNG(bar.snapshot(.tip), to: out.replacingOccurrences(of: ".png", with: "-tip.png"))
+        for i in 0..<4 {
+            writePNG(bar.snapshot(.tipAfter(i)), to: out.replacingOccurrences(of: ".png", with: "-tip\(i).png"))
+        }
     }
     if CommandLine.arguments.contains("--shapes") {
         writePNG(bar.snapshot(.shapeTray), to: out.replacingOccurrences(of: ".png", with: "-shapes.png"))
