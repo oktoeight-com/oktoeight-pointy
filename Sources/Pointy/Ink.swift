@@ -695,7 +695,7 @@ final class Ink {
         pieceLength = strokeTool == .pen && !isArrow ? 6 : max(6, total / 160)
         let count = max(1, Int((total / pieceLength).rounded(.up)))
         let open = min(settledPieces, count)
-        var paths = (open..<count).map { _ in CGMutablePath() }
+        let paths = (open..<count).map { _ in CGMutablePath() }
         var walked: CGFloat = 0
         for (a, b) in segments {
             let len = hypot(b.x - a.x, b.y - a.y)

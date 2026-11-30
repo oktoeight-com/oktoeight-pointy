@@ -15,7 +15,7 @@ out=$(mktemp -d)
 DYLD_FRAMEWORK_PATH="$framework" "$binary" --demo-shots "$out"
 
 mkdir -p .github/screenshots
-for shot in draw highlight draw-line tap numbers notes spotlight hands; do
+for shot in draw highlight draw-line tap numbers notes spotlight shapes loupe whiteboard shortcuts hands; do
     mv "$out/$shot.jpg" ".github/screenshots/$shot.jpg"
 done
 mv "$out/banner.jpg" .github/banner.jpg

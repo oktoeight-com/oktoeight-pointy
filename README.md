@@ -53,6 +53,18 @@ and a thin, medium or thick line.
     <td><img src="./.github/screenshots/spotlight.jpg" alt="The screen dimmed except around the hand" /><br>
       <b>Spotlight.</b> Dim the screen except around the hand.</td>
   </tr>
+  <tr valign="top">
+    <td><img src="./.github/screenshots/shapes.jpg" alt="A red circle around the tallest bar's value, with 'Record!' written beside it" /><br>
+      <b>Shapes.</b> Draw a rectangle or an ellipse from the shape button. Hold ⇧ for a square or a circle.</td>
+    <td><img src="./.github/screenshots/loupe.jpg" alt="A round glass lens at the fingertip, magnifying a line of text" /><br>
+      <b>Loupe.</b> Magnify the screen at the fingertip, live, from 1.5× to 4×. Hold ⌥ and scroll to zoom.</td>
+  </tr>
+  <tr valign="top">
+    <td><img src="./.github/screenshots/whiteboard.jpg" alt="Plan, Build and Ship sketched in ellipses and arrows on a frosted glass board over the slide" /><br>
+      <b>Whiteboard.</b> Sketch on a white, black or glass board. Glass blurs the screen behind it.</td>
+    <td><img src="./.github/screenshots/shortcuts.jpg" alt="⌘K and ⌃ Click shown in a dark pill above the toolbar, with the hand clicking a bar" /><br>
+      <b>Shortcuts on screen.</b> Shortcuts and modifier-clicks show above the toolbar. Ordinary typing never does.</td>
+  </tr>
 </table>
 
 ### 36 hands

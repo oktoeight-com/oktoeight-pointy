@@ -372,6 +372,22 @@ final class Loupe: NSObject {
         return (sharp.outputImage ?? piece).cropped(to: CGRect(x: 0, y: 0, width: diameter, height: diameter))
     }
 
+    /// For the README pictures: the lens at `cursor` over `screen`, a still picture of the whole of
+    /// `bounds`, drawn the way the live lens is, without capturing anything.
+    func showStill(_ screen: CGImage, cursor: CGPoint, in bounds: CGRect) {
+        let r = (bounds.height * sizeFrac).rounded()
+        layOut(radius: r)
+        layer.position = cursor
+        let scale = CGFloat(screen.width) / bounds.width
+        let diameter = (2 * r * scale).rounded()
+        let image = Loupe.lensImage(CIImage(cgImage: screen), centre: CGPoint(x: cursor.x * scale, y: cursor.y * scale),
+                                    diameter: diameter, magnification: magnification)
+        picture.contents = imaging.createCGImage(image, from: CGRect(x: 0, y: 0, width: diameter, height: diameter),
+                                                 format: .RGBA8, colorSpace: Loupe.sRGB)
+        layer.isHidden = false
+        layer.opacity = 1
+    }
+
     private func layOut(radius r: CGFloat) {
         radius = r
         let box = CGRect(x: 0, y: 0, width: 2 * r, height: 2 * r)

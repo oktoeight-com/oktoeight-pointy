@@ -138,17 +138,79 @@ enum DemoShots {
             CGPoint(x: barRect(4).midX, y: barRect(4).maxY + 4)
         }
 
+        // A circle, drawn with ⇧ held, around the best quarter.
+        shot(out("shapes.jpg"), style: .glove, ink: "red", tool: .ellipse,
+             crop: CGRect(x: 694, y: 360, width: 616, height: 385)) { view in
+            let ink = view.ink
+            ink.color = Ink.red
+            ink.tool = .ellipse
+            let c = CGPoint(x: barRect(5).midX, y: barRect(5).maxY + 14)
+            ink.begin(at: CGPoint(x: c.x - 40, y: c.y - 40), width: view.inkWidth)
+            ink.even = true
+            ink.extend(to: CGPoint(x: c.x + 40, y: c.y + 30))
+            ink.end()
+            ink.even = false
+            _ = ink.addText(handwriting("Record!", color: Ink.red), in: CGRect(x: c.x - 190, y: c.y + 24, width: 140, height: 56))
+            view.setToolBadge(InkTool.ellipse.symbol)
+            return CGPoint(x: c.x + 34, y: c.y - 46)
+        }
+
+        // Over "Operating margin at 31%", so the lens shows text growing sharper, not just bigger.
+        shot(out("loupe.jpg"), style: .glove, ink: "red", tool: .pen, loupe: true,
+             crop: CGRect(x: 130, y: 296, width: 616, height: 385)) { _ in
+            CGPoint(x: rowRect(1).minX + 190, y: rowRect(1).midY - 16)
+        }
+
+        // A glass board over the slide, with a plan sketched on it in ellipses and arrows.
+        shot(out("whiteboard.jpg"), style: .glove, ink: "red", tool: .ellipse, whiteboard: .glass,
+             crop: CGRect(x: 412, y: 290, width: 616, height: 385)) { view in
+            let ink = view.ink
+            ink.color = Ink.red
+            let steps = ["Plan", "Build", "Ship"]
+            let boxes = steps.indices.map { CGRect(x: 446 + CGFloat($0) * 196, y: 432, width: 156, height: 92) }
+            ink.tool = .ellipse
+            for box in boxes {
+                ink.begin(at: CGPoint(x: box.minX, y: box.minY), width: view.inkWidth)
+                ink.extend(to: CGPoint(x: box.maxX, y: box.maxY))
+                ink.end()
+            }
+            for (step, box) in zip(steps, boxes) {
+                let text = handwriting(step, color: Ink.red)
+                let size = text.size()
+                _ = ink.addText(text, in: CGRect(x: box.midX - size.width / 2 - 8, y: box.midY - 28,
+                                                 width: ceil(size.width) + 16, height: 56))
+            }
+            ink.tool = .pen
+            for i in 0..<2 {
+                ink.begin(at: CGPoint(x: boxes[i].maxX + 4, y: boxes[i].midY), width: view.inkWidth)
+                ink.extend(to: CGPoint(x: boxes[i + 1].minX - 6, y: boxes[i + 1].midY))
+                ink.arrow = true
+                ink.end()
+                ink.arrow = false
+            }
+            _ = ink.addText(handwriting("Next week", color: Ink.red), in: CGRect(x: 446, y: 576, width: 220, height: 56))
+            view.setToolBadge(InkTool.ellipse.symbol)
+            return CGPoint(x: boxes[2].midX + 10, y: boxes[2].minY - 34)
+        }
+
+        // A ⌃-click on the chart, after ⌘K, with the toolbar below.
+        shot(out("shortcuts.jpg"), style: .glove, ink: "red", tool: .pen, tap: true,
+             keys: [.key(code: 40, flags: .maskCommand, isRepeat: false), .click(right: false, flags: .maskControl)],
+             crop: CGRect(x: 412, y: 0, width: 616, height: 385)) { _ in
+            CGPoint(x: barRect(2).midX, y: barRect(2).midY + 10)
+        }
+
         hands(out("hands.jpg"))
 
         banner(out("banner.jpg"))
     }
 
     /// Sets the settings a shot reads, without touching the user's own.
-    static func use(style: PointerStyle, ink: String, pointerSize: Double = 0.13) {
+    static func use(style: PointerStyle, ink: String, pointerSize: Double = 0.13, showShortcuts: Bool = false) {
         UserDefaults.standard.setVolatileDomain([
             "pointerStyle": style.rawValue, "inkChoice": ink, "pointerSize": pointerSize, "showShadow": true,
             "penSize": 1.0, "fadeSeconds": 0.0, "textFont": "handwriting", "swingHeight": 1.0,
-            "showInkButton": true,
+            "showInkButton": true, "loupeMagnification": 2.0, "loupeSize": 0.16, "showShortcuts": showShortcuts,
         ], forName: UserDefaults.argumentDomain)
     }
 
@@ -160,18 +222,25 @@ enum DemoShots {
 
     @available(macOS 15, *)
     static func shot(_ path: String, style: PointerStyle, ink: String, tool: InkTool, spotlight: Bool = false,
-                     tap: Bool = false, crop: CGRect? = nil, draw: (ArmView) -> CGPoint) {
-        use(style: style, ink: ink)
+                     tap: Bool = false, loupe: Bool = false, whiteboard: WhiteboardStyle? = nil,
+                     keys: [Keystroke] = [], crop: CGRect? = nil, draw: (ArmView) -> CGPoint) {
+        use(style: style, ink: ink, showShortcuts: !keys.isEmpty)
         guard let ctx = canvas(screen) else {
             return
         }
         drawBackground(ctx, screen)
         drawWindow(ctx)
+        if whiteboard == .glass {
+            frost(ctx)
+        }
 
         let view = ArmView(frame: NSRect(origin: .zero, size: screen))
         view.setStyle(style)
         let cursor = draw(view)
         view.aim(cursor: cursor)
+        if loupe, let still = ctx.makeImage() {
+            view.loupe.showStill(still, cursor: cursor, in: CGRect(origin: .zero, size: screen))
+        }
         if spotlight {
             dim(ctx, around: cursor)
         }
@@ -179,22 +248,47 @@ enum DemoShots {
             ring(ctx, at: cursor)
         }
         view.layer?.render(in: ctx)
-        if let crop = crop {
-            save(ctx, to: path, crop: crop)
-            return
-        }
 
+        // The toolbar sits along the bottom, below every close-up but the shortcuts one.
         let bar = Toolbar()
         bar.select(style)
         bar.select(tool)
-        bar.setHistory(canUndo: !spotlight, canRedo: false)
+        bar.setHistory(canUndo: !spotlight && !loupe, canRedo: false)
         bar.setSpotlight(spotlight)
+        bar.setLoupe(loupe)
+        bar.setWhiteboard(whiteboard)
+        var barTop: CGFloat = 14
         if let image = bar.snapshot(.bar) {
             let size = CGSize(width: image.size.width, height: image.size.height)
             let frame = CGRect(x: (screen.width - size.width) / 2, y: 14, width: size.width, height: size.height)
             drawPanel(ctx, image, in: frame, radius: 14)
+            barTop = frame.maxY
         }
-        save(ctx, to: path)
+        // Where KeystrokeDisplay puts its pill: centred, 60 points above the toolbar.
+        if !keys.isEmpty, let image = KeystrokeDisplay().snapshot(keys) {
+            let size = CGSize(width: image.size.width, height: image.size.height)
+            drawPanel(ctx, image, in: CGRect(x: (screen.width - size.width) / 2, y: barTop + 60,
+                                             width: size.width, height: size.height), radius: 20)
+        }
+        save(ctx, to: path, crop: crop)
+    }
+
+    /// The glass whiteboard, as NSGlassEffectView shows it: the screen behind heavily blurred and lightened.
+    /// Drawn here because an offscreen render can't capture the system's blur.
+    static func frost(_ ctx: CGContext) {
+        guard let image = ctx.makeImage() else {
+            return
+        }
+        let source = CIImage(cgImage: image)
+        let blurred = source.clampedToExtent().applyingGaussianBlur(sigma: 16 * scale).cropped(to: source.extent)
+        guard let out = CIContext().createCGImage(blurred, from: source.extent) else {
+            return
+        }
+        ctx.saveGState()
+        ctx.draw(out, in: CGRect(origin: .zero, size: screen))
+        ctx.setFillColor(NSColor(white: 1, alpha: 0.2).cgColor)
+        ctx.fill(CGRect(origin: .zero, size: screen))
+        ctx.restoreGState()
     }
 
     @available(macOS 15, *)
