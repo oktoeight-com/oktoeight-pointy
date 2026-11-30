@@ -16,9 +16,12 @@
 
 - **Point.** A big hand follows your mouse, so people can see what you mean in demos, calls and recordings.
 - **Tap.** A click swings the stick down onto the spot, with a ring and an optional sound.
-- **Draw.** Drag to draw lines, straight arrows and rectangles, highlight text, or rub out with an
+- **Draw.** Drag to draw lines, straight arrows, rectangles and ellipses, highlight text, or rub out with an
   eraser. Click to place numbers, or to type text you can move and resize later. Drawings fade on their own, or
-  stay until you clear them. Undo takes back a mistake.
+  stay until you clear them. Undo takes back a mistake. Each display keeps its own drawing.
+- **Whiteboard.** Draw on a white, black or glass board over the screen.
+- **Shortcuts on screen.** Shortcuts like ⌘K and modifier-clicks like ⌃-click show at the bottom of
+  the screen, so people can follow along. Ordinary typing never shows.
 - **Spotlight.** Dim everything except the area around the pointer.
 - **Loupe.** A glass lens at the fingertip magnifies the screen under it, live.
 - **Screenshot.** Copy or save the screen with your drawing on it.
@@ -77,6 +80,7 @@ right-click the menu bar icon and choose **Check for Updates**.
 | **⌘Z**, **⇧⌘Z** | Undo and redo the drawing |
 | **⌃⌥X** | Clear the drawing |
 | **⌃⌥Z** | Turn the loupe on or off |
+| **⌃⌥W** | Open or close the whiteboard |
 | Hold **⌥** and scroll | Change the loupe's magnification, while it's on |
 | **Esc** | Clear the drawing and turn the pointer off |
 
@@ -88,13 +92,16 @@ the screen for the toolbar:
 
 - **Hand.** Click it to see every hand, and click one to switch to it.
 - **Cursor.** Clicks go to your apps again, like double-tapping ⇧. Pick a tool to draw again.
-- **Tools.** Pen, rectangle, highlighter, eraser, text and numbers. The text tool opens a choice of
+- **Tools.** Pen, shapes, highlighter, eraser, text and numbers. The shapes button opens a choice of
+  rectangle and ellipse. The text tool opens a choice of
   handwriting, sans serif and serif. Click text to edit it, drag it to move it, and drag its corner
   to resize it. Numbers count up with each click and start again at 1 when you clear the drawing. A badge by
   the fingertip shows the tool you have picked.
 - **Ink, fade, undo, redo and erase all.** The ink button sets the colour (rainbow or a solid colour)
   and line size, and the fade button sets how lines fade.
 - **Spotlight.** Dims the screen except for a circle around the pointer.
+- **Whiteboard.** Opens a board on the display the pointer is on, in white, black or glass (a blur
+  of the screen behind). The board has its own drawing; close it and the screen's drawing is back.
 - **Loupe.** Magnifies the screen under the fingertip, 1.5× to 4×. The lens steps aside while you
   draw. Set the magnification in **Settings → Appearance**.
 - **Screenshot.** Copies the screen with your drawing to the clipboard, or saves it to the folder set

@@ -10,11 +10,12 @@ struct Shortcut: Equatable {
     static let toggleDefault = Shortcut(keyCode: UInt32(kVK_ANSI_H), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥H")
     static let clearDefault = Shortcut(keyCode: UInt32(kVK_ANSI_X), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥X")
     static let loupeDefault = Shortcut(keyCode: UInt32(kVK_ANSI_Z), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥Z")
+    static let whiteboardDefault = Shortcut(keyCode: UInt32(kVK_ANSI_W), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥W")
 }
 
 /// The global shortcuts, each saved and registered on its own.
 enum ShortcutKind: CaseIterable {
-    case toggle, clear, loupe
+    case toggle, clear, loupe, whiteboard
 
     /// What the shortcut does, to finish "the shortcut to …".
     var job: String {
@@ -22,6 +23,7 @@ enum ShortcutKind: CaseIterable {
         case .toggle: return "turn the pointer on or off"
         case .clear: return "clear the drawing"
         case .loupe: return "turn the loupe on or off"
+        case .whiteboard: return "open or close the whiteboard"
         }
     }
 
@@ -30,6 +32,7 @@ enum ShortcutKind: CaseIterable {
         case .toggle: return .toggleDefault
         case .clear: return .clearDefault
         case .loupe: return .loupeDefault
+        case .whiteboard: return .whiteboardDefault
         }
     }
 }
@@ -130,6 +133,7 @@ enum Preferences {
         case toggleShortcut = "shortcut.toggle"
         case clearShortcut = "shortcut.clear"
         case loupeShortcut = "shortcut.loupe"
+        case whiteboardShortcut = "shortcut.whiteboard"
         case pointerSize, showShadow, fadeSeconds, penSize, trailDelay, trailSpeed, swingHeight, tapRing, screenshotFolder
         case handSound = "sound.hands"
         case tapSound, interactKeepsHand, pointerMode, turnOnAtLaunch, doubleShiftClickThrough, interactKey
@@ -178,11 +182,17 @@ enum Preferences {
         set { saveShortcut(newValue, .loupeShortcut) }
     }
 
+    static var whiteboardShortcut: Shortcut {
+        get { loadShortcut(.whiteboardShortcut) ?? .whiteboardDefault }
+        set { saveShortcut(newValue, .whiteboardShortcut) }
+    }
+
     static func shortcut(_ kind: ShortcutKind) -> Shortcut {
         switch kind {
         case .toggle: return toggleShortcut
         case .clear: return clearShortcut
         case .loupe: return loupeShortcut
+        case .whiteboard: return whiteboardShortcut
         }
     }
 
@@ -191,6 +201,7 @@ enum Preferences {
         case .toggle: toggleShortcut = s
         case .clear: clearShortcut = s
         case .loupe: loupeShortcut = s
+        case .whiteboard: whiteboardShortcut = s
         }
     }
 

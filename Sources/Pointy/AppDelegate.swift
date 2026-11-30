@@ -227,6 +227,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .toggle: overlay.toggle()
         case .clear: overlay.clearInk()
         case .loupe: overlay.toggleLoupe()
+        case .whiteboard:
+            overlay.activate()
+            overlay.toggleWhiteboard()
         }
     }
 

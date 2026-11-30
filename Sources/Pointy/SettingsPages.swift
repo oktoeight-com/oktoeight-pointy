@@ -90,6 +90,9 @@ private struct GeneralPage: View {
                 Row("Turn the loupe on or off", detail: "Magnifies the screen under the fingertip. Turns the pointer on too.") {
                     ShortcutField(shortcut: Preferences.loupeShortcut, model: model) { model.applyShortcut($0, for: .loupe) }
                 }
+                Row("Open or close the whiteboard", detail: "White, black or glass, on the display the pointer is on.") {
+                    ShortcutField(shortcut: Preferences.whiteboardShortcut, model: model) { model.applyShortcut($0, for: .whiteboard) }
+                }
             }
             if let error = model.shortcutError {
                 Text(error).font(.system(size: 12)).foregroundColor(.red)

@@ -156,7 +156,7 @@ final class Toolbar {
     private let spotlightButton = Toolbar.makeButton(symbol: "flashlight.off.fill", tip: "Spotlight: dim everything but the pointer")
     private let loupeButton = Toolbar.makeButton(symbol: "magnifyingglass", tip: "Loupe: magnify under the pointer  (\(Preferences.loupeShortcut.display))")
     private let cameraButton = Toolbar.makeButton(symbol: "camera.viewfinder", tip: "Screenshot with your drawing")
-    private let whiteboardButton = Toolbar.makeButton(symbol: "rectangle.inset.filled", tip: "Whiteboard")
+    private let whiteboardButton = Toolbar.makeButton(symbol: "rectangle.inset.filled", tip: "Whiteboard  (\(Preferences.whiteboardShortcut.display))")
     private var whiteboard: WhiteboardStyle?
     private var whiteboardButtons: [WhiteboardStyle: Button] = [:]
     private var shapeButtons: [InkTool: Button] = [:]
