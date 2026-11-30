@@ -37,6 +37,12 @@ final class Automation {
             selectStyle(argument)
         case "whiteboard":
             setWhiteboard(argument)
+        case "shortcuts":
+            switch argument {
+            case "on": Preferences.showShortcuts = true
+            case "off": Preferences.showShortcuts = false
+            default: Preferences.showShortcuts.toggle()
+            }
         case "sound":
             setSound(argument)
         case "loupe":

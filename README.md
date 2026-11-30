@@ -105,6 +105,7 @@ the screen for the toolbar:
   draw and over the toolbar. Set its size and magnification in **Settings → Appearance**.
 - **Whiteboard.** Opens a board on the display the pointer is on, in white, black or glass (a blur
   of the screen behind). The board has its own drawing; close it and the screen's drawing is back.
+- **Keyboard.** Shows or hides shortcuts on screen, the same as the setting in **Settings → Appearance**.
 - **Screenshot.** Copies the screen with your drawing to the clipboard, or saves it to the folder set
   in **Settings → Drawing** (the Desktop at first). The toolbar stays out of the picture.
 - **×.** Clears the drawing and turns the pointer off, like Esc.
@@ -167,6 +168,7 @@ open -g pointy://toggle
 |---|---|
 | `pointy://on`, `pointy://off`, `pointy://toggle` | Turn the pointer on, off, or flip it |
 | `pointy://clear` | Clear the drawing |
+| `pointy://shortcuts/on`, `pointy://shortcuts/off`, `pointy://shortcuts/toggle` | Show shortcuts on screen |
 | `pointy://whiteboard`, `pointy://whiteboard/white`, `/black`, `/glass`, `/off` | Open or close the whiteboard on the pointer's display |
 | `pointy://style/<id>` | Pick a hand by its id, such as `robot`, and turn it on |
 | `pointy://sound/on`, `pointy://sound/off`, `pointy://sound/toggle` | Tap sound |

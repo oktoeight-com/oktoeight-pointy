@@ -159,6 +159,7 @@ final class Toolbar {
     private let whiteboardButton = Toolbar.makeButton(symbol: "rectangle.inset.filled", tip: "Whiteboard  (\(Preferences.whiteboardShortcut.display))")
     private var whiteboard: WhiteboardStyle?
     private var loupeOn = false
+    private let keysButton = Toolbar.makeButton(symbol: "keyboard", tip: "Show shortcuts on screen")
     private var zoomButtons: [(value: Double, button: Button)] = []
     /// The magnifications the loupe's tray offers; ⌥-scroll and Settings reach the ones between.
     private static let zooms: [Double] = [1.5, 2, 3, 4]
@@ -277,6 +278,10 @@ final class Toolbar {
             }
         }
         stack.addArrangedSubview(whiteboardButton)
+        keysButton.onPress = {
+            Preferences.showShortcuts.toggle()
+        }
+        stack.addArrangedSubview(keysButton)
         cameraButton.onPress = { [weak self] in
             guard let self = self else {
                 return
@@ -314,9 +319,11 @@ final class Toolbar {
         resize()
         refreshInk()
         refreshFade()
+        refreshKeys()
         NotificationCenter.default.addObserver(forName: Preferences.changed, object: nil, queue: .main) { [weak self] _ in
             self?.refreshInk()
             self?.refreshFade()
+            self?.refreshKeys()
         }
     }
 
@@ -456,6 +463,12 @@ final class Toolbar {
             setTray(nil)
         }
         loupeButton.lit = on
+    }
+
+    private func refreshKeys() {
+        let on = Preferences.showShortcuts
+        keysButton.lit = on
+        keysButton.toolTip = on ? "Shortcuts show on screen. Click to hide them" : "Show shortcuts on screen"
     }
 
     private func refreshZoom() {
