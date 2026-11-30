@@ -23,6 +23,7 @@ final class OverlayController {
     private var tapPending = false
 
     private let toolbar = Toolbar()
+    private let keystrokes = KeystrokeDisplay()
     private let textEditor = TextEditor()
     /// The placed text being edited again; hidden until the edit is placed or cancelled.
     private var editingText: CATextLayer?
@@ -125,8 +126,17 @@ final class OverlayController {
             }
             self?.noteButtonEvent()
         }
+        inputTap.onKeystroke = { [weak self] stroke in
+            guard let self = self, let screen = self.currentScreen() else {
+                return
+            }
+            self.keystrokes.show(stroke, on: screen, above: self.toolbar.frame)
+        }
         inputTap.onCapture = { [weak self] on in
             Log.write(on ? "screenshot shortcut: real cursor for the capture" : "screenshot capture ended")
+            if on {
+                self?.keystrokes.hide(animated: false)
+            }
             self?.wake()
         }
         inputTap.onScreenLocked = { [weak self] in
@@ -811,6 +821,7 @@ final class OverlayController {
         window.ignoresMouseEvents = true
         window.orderOut(nil)
         toolbar.hide()
+        keystrokes.hide(animated: false)
         normalCursor = false
         armView.pointerHidden = false
         inputTap.passThroughRects = []

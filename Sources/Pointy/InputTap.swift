@@ -12,6 +12,8 @@ final class InputTap {
     var onCapture: ((Bool) -> Void)?
     /// ⌘Z (false) or ⇧⌘Z (true) while `undoKeys` is on.
     var onUndoKey: ((Bool) -> Void)?
+    /// A shortcut or a modifier-click that reaches an app, for the on-screen display. Typing never comes here.
+    var onKeystroke: ((Keystroke) -> Void)?
 
     /// Takes ⌘Z and ⇧⌘Z for the drawing, while clicks tap and draw rather than reach apps.
     var undoKeys: Bool {
@@ -225,6 +227,7 @@ final class InputTap {
 
         if type == .keyDown {
             let flags = event.flags.intersection([.maskCommand, .maskShift, .maskControl, .maskAlternate])
+            noteKeystroke(event, flags: flags, current: current)
             if current.undoKeys, current.capture == nil, event.getIntegerValueField(.keyboardEventKeycode) == 6,
                flags == .maskCommand || flags == [.maskCommand, .maskShift] {
                 let redo = flags.contains(.maskShift)
@@ -256,6 +259,11 @@ final class InputTap {
         }
         if interactPress {
             event.flags.remove(key)
+            // The app gets the click without the interact key, so that is what shows.
+            if type == .leftMouseDown || type == .rightMouseDown, Keystroke.worthShowing(clickFlags: event.flags) {
+                let stroke = Keystroke.click(right: type == .rightMouseDown, flags: event.flags)
+                DispatchQueue.main.async { [weak self] in self?.onKeystroke?(stroke) }
+            }
             if isUp {
                 lock.withLock { state.interactPress = false }
                 DispatchQueue.main.async { [weak self] in self?.onInteractUp?() }
@@ -300,6 +308,18 @@ final class InputTap {
         default:
             return Unmanaged.passUnretained(event)
         }
+    }
+
+    /// Passes shortcuts on for the on-screen display, but not while a screenshot runs or the shortcut
+    /// that starts one, so the display never lands in the shot.
+    private func noteKeystroke(_ event: CGEvent, flags: CGEventFlags, current: State) {
+        let code = event.getIntegerValueField(.keyboardEventKeycode)
+        guard current.capture == nil, Keystroke.worthShowing(code: code, flags: flags),
+              !current.captureKeys.contains(where: { $0.keyCode == code && $0.flags == flags }) else {
+            return
+        }
+        let stroke = Keystroke.key(code: code, flags: flags, isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0)
+        DispatchQueue.main.async { [weak self] in self?.onKeystroke?(stroke) }
     }
 
     private func noteKey(_ event: CGEvent, capturing: Bool, keys: [CaptureKey]) {

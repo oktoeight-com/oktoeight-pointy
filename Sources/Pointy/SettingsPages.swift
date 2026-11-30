@@ -197,6 +197,9 @@ private struct AppearancePage: View {
             Row("Ring where you tap", detail: "Shows each tap, so people can follow it in recordings.") {
                 SettingSwitch(isOn: model.binding({ Preferences.tapRing }, { Preferences.tapRing = $0 }))
             }
+            Row("Show shortcuts on screen", detail: "Shows shortcuts like ⌘C and clicks with ⌘, ⌥, ⌃ or ⇧ above the toolbar, so people can follow along. Never while you type a password.") {
+                SettingSwitch(isOn: model.binding({ Preferences.showShortcuts }, { Preferences.showShortcuts = $0 }))
+            }
         }
     }
 }

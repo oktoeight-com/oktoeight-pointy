@@ -110,7 +110,7 @@ enum Preferences {
         case handSound = "sound.hands"
         case tapSound, interactKeepsHand, pointerMode, turnOnAtLaunch, doubleShiftClickThrough, interactKey
         case inkChoice, showToolbar, showMenuBarIcon, showInkButton, pointerStyle
-        case restFade, restFadeSeconds, handInScreenshots, textFont
+        case restFade, restFadeSeconds, handInScreenshots, textFont, showShortcuts
     }
 
     /// Registers the defaults that aren't false or empty the first time a setting is read.
@@ -132,6 +132,7 @@ enum Preferences {
             Key.swingHeight.rawValue: 1.0,
             Key.tapRing.rawValue: true,
             Key.restFadeSeconds.rawValue: 3.0,
+            Key.showShortcuts.rawValue: true,
         ])
         return defaults
     }()
@@ -298,6 +299,12 @@ enum Preferences {
                 ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop", isDirectory: true)
         }
         set { set(newValue.path, .screenshotFolder) }
+    }
+
+    /// Shortcuts and modifier-clicks show in a pill above the toolbar while the pointer is on.
+    static var showShortcuts: Bool {
+        get { bool(.showShortcuts) }
+        set { set(newValue, .showShortcuts) }
     }
 
     static var showInkButton: Bool {
