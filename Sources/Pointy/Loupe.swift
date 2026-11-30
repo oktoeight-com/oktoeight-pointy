@@ -454,8 +454,10 @@ final class Loupe: NSObject {
         min(max(value, magnificationRange.lowerBound), magnificationRange.upperBound)
     }
 
-    /// About as big as the hand, so the lens grows and shrinks with it and with the screen.
-    private static var sizeFrac: CGFloat { Preferences.pointerSize * 0.85 }
+    /// The lens grows and shrinks with the screen, so it covers the same share of a laptop and an ultra-wide.
+    private static var sizeFrac: CGFloat {
+        CGFloat(min(max(Preferences.loupeSize, Preferences.loupeSizeRange.lowerBound), Preferences.loupeSizeRange.upperBound))
+    }
 
     private func preferencesChanged() {
         sizeFrac = Loupe.sizeFrac
@@ -466,7 +468,7 @@ final class Loupe: NSObject {
         if abs(saved - magnification) > 0.001 {
             setMagnification(saved)
         } else if isOn, let cursor = lastCursor {
-            // The pointer size sets the lens size.
+            // The lens size may have changed.
             place(cursor: cursor, in: lastBounds, drawing: drawing)
         }
     }

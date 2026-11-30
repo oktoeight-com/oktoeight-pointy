@@ -143,7 +143,7 @@ final class Toolbar {
     static let penSizes: [(title: String, size: Double)] = [("Thin", 0.55), ("Medium", 1), ("Thick", 1.9)]
     /// The small panel above the toolbar: the ink colours and sizes, or the ways lines fade.
     private enum TrayKind {
-        case ink, fade, font, hands, screenshot, shape, whiteboard
+        case ink, fade, font, hands, screenshot, shape, whiteboard, loupe
     }
     private var openTray: TrayKind?
     private var inkOpen: Bool { openTray == .ink }
@@ -158,6 +158,10 @@ final class Toolbar {
     private let cameraButton = Toolbar.makeButton(symbol: "camera.viewfinder", tip: "Screenshot with your drawing")
     private let whiteboardButton = Toolbar.makeButton(symbol: "rectangle.inset.filled", tip: "Whiteboard  (\(Preferences.whiteboardShortcut.display))")
     private var whiteboard: WhiteboardStyle?
+    private var loupeOn = false
+    private var zoomButtons: [(value: Double, button: Button)] = []
+    /// The magnifications the loupe's tray offers; ⌥-scroll and Settings reach the ones between.
+    private static let zooms: [Double] = [1.5, 2, 3, 4]
     private var whiteboardButtons: [WhiteboardStyle: Button] = [:]
     private var shapeButtons: [InkTool: Button] = [:]
     private var clicksThrough = false
@@ -249,8 +253,14 @@ final class Toolbar {
             self?.onSpotlight?()
         }
         stack.addArrangedSubview(spotlightButton)
+        // Turns the loupe on with its magnifications to pick from, and a second click turns it off.
         loupeButton.onPress = { [weak self] in
-            self?.onLoupe?()
+            guard let self = self else {
+                return
+            }
+            let wasOn = self.loupeOn
+            self.onLoupe?()
+            self.setTray(wasOn ? nil : .loupe)
         }
         stack.addArrangedSubview(loupeButton)
         // Opens the last whiteboard with its styles to switch between, and a second click closes it.
@@ -441,7 +451,18 @@ final class Toolbar {
     }
 
     func setLoupe(_ on: Bool) {
+        loupeOn = on
+        if !on && openTray == .loupe {
+            setTray(nil)
+        }
         loupeButton.lit = on
+    }
+
+    private func refreshZoom() {
+        let closest = Toolbar.zooms.min { abs($0 - Preferences.loupeMagnification) < abs($1 - Preferences.loupeMagnification) }
+        for (value, b) in zoomButtons {
+            b.lit = value == closest
+        }
     }
 
     /// Hides the toolbar and its tray for a moment, so a screenshot leaves them out.
@@ -468,6 +489,7 @@ final class Toolbar {
         case .screenshot: anchor = cameraButton
         case .shape: anchor = toolButtons[.rectangle] ?? inkButton
         case .whiteboard: anchor = whiteboardButton
+        case .loupe: anchor = loupeButton
         }
         panel.layoutIfNeeded()
         let r = panel.convertToScreen(anchor.convert(anchor.bounds, to: nil))
@@ -487,6 +509,7 @@ final class Toolbar {
         pickerButtons = [:]
         shapeButtons = [:]
         whiteboardButtons = [:]
+        zoomButtons = []
         let round = { (b: Button) in b.layer?.cornerRadius = 15 }
         switch kind {
         case .ink:
@@ -555,6 +578,18 @@ final class Toolbar {
                 shapeButtons[shape] = b
                 trayStack.addArrangedSubview(b)
             }
+        case .loupe:
+            for value in Toolbar.zooms {
+                let title = value == value.rounded() ? "\(Int(value))×" : String(format: "%.1f×", value)
+                let b = Toolbar.makeButton(image: Toolbar.label(title), tip: "Magnify \(title)", side: 34)
+                b.onPress = { [weak self] in
+                    Preferences.loupeMagnification = value
+                    self?.setTray(nil)
+                }
+                zoomButtons.append((value, b))
+                trayStack.addArrangedSubview(b)
+            }
+            refreshZoom()
         case .whiteboard:
             for style in WhiteboardStyle.allCases {
                 let b = Toolbar.makeButton(image: Toolbar.boardDot(style), tip: style.title, side: 30)

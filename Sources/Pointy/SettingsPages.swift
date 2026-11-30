@@ -184,7 +184,12 @@ private struct AppearancePage: View {
 
     private var loupe: some View {
         Card(title: "Loupe") {
-            Row("Magnification", detail: "While the loupe is on, hold ⌥ and scroll to change it.") {
+            Row("Size") {
+                Slider(value: model.binding({ Preferences.loupeSize }, { Preferences.loupeSize = $0 }), in: Preferences.loupeSizeRange)
+                    .frame(width: 226)
+                    .focusable(false)
+            }
+            Row("Magnification", detail: "While the loupe is on, hold ⌥ and scroll, or pick one from the toolbar's loupe button.") {
                 HStack(spacing: 10) {
                     Slider(value: model.binding({ Preferences.loupeMagnification }, { Preferences.loupeMagnification = ($0 * 10).rounded() / 10 }),
                            in: Double(Loupe.magnificationRange.lowerBound)...Double(Loupe.magnificationRange.upperBound))

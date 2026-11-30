@@ -82,7 +82,7 @@ right-click the menu bar icon and choose **Check for Updates**.
 | **⌃⌥Z** | Turn the loupe on or off |
 | **⌃⌥W** | Open or close the whiteboard |
 | Hold **⌥** and scroll | Change the loupe's magnification, while it's on |
-| **Esc** | Clear the drawing and turn the pointer off |
+| **Esc** | Turn the loupe off if it's on; otherwise clear the drawing and turn the pointer off |
 
 ⌘Z, ⇧⌘Z and Esc work this way while clicks tap and draw. While clicks go through to your apps,
 those keys go to your apps too.
@@ -100,10 +100,11 @@ the screen for the toolbar:
 - **Ink, fade, undo, redo and erase all.** The ink button sets the colour (rainbow or a solid colour)
   and line size, and the fade button sets how lines fade.
 - **Spotlight.** Dims the screen except for a circle around the pointer.
+- **Loupe.** Magnifies the screen under the fingertip, 1.5× to 4×. Its button opens a choice of
+  magnifications; click it again or press Esc to turn the loupe off. The lens steps aside while you
+  draw and over the toolbar. Set its size and magnification in **Settings → Appearance**.
 - **Whiteboard.** Opens a board on the display the pointer is on, in white, black or glass (a blur
   of the screen behind). The board has its own drawing; close it and the screen's drawing is back.
-- **Loupe.** Magnifies the screen under the fingertip, 1.5× to 4×. The lens steps aside while you
-  draw. Set the magnification in **Settings → Appearance**.
 - **Screenshot.** Copies the screen with your drawing to the clipboard, or saves it to the folder set
   in **Settings → Drawing** (the Desktop at first). The toolbar stays out of the picture.
 - **×.** Clears the drawing and turns the pointer off, like Esc.

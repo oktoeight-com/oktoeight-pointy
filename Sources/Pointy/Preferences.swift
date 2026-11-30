@@ -139,7 +139,7 @@ enum Preferences {
         case tapSound, interactKeepsHand, pointerMode, turnOnAtLaunch, doubleShiftClickThrough, interactKey
         case inkChoice, showToolbar, showMenuBarIcon, showInkButton, pointerStyle
         case restFade, restFadeSeconds, handInScreenshots, textFont, shapeTool, whiteboardStyle, showShortcuts
-        case loupeMagnification
+        case loupeMagnification, loupeSize
     }
 
     /// Registers the defaults that aren't false or empty the first time a setting is read.
@@ -163,6 +163,7 @@ enum Preferences {
             Key.restFadeSeconds.rawValue: 3.0,
             Key.showShortcuts.rawValue: true,
             Key.loupeMagnification.rawValue: 2.0,
+            Key.loupeSize.rawValue: 0.16,
         ])
         return defaults
     }()
@@ -206,6 +207,13 @@ enum Preferences {
     }
 
     /// How many times the loupe magnifies, within `Loupe.magnificationRange`.
+    static let loupeSizeRange: ClosedRange<Double> = 0.08...0.25
+    /// The loupe's radius as a fraction of the screen height.
+    static var loupeSize: Double {
+        get { double(.loupeSize) }
+        set { set(newValue, .loupeSize) }
+    }
+
     static var loupeMagnification: Double {
         get { double(.loupeMagnification) }
         set { set(newValue, .loupeMagnification) }

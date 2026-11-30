@@ -1000,7 +1000,9 @@ final class OverlayController {
         let keepHand = Preferences.interactKeepsHand || Preferences.pointerMode
         let normal = overCover || inputTap.capturing || (!drawing && !keepHand && ((interacting && !through) || overMenu || ownMenuOpen))
         // Esc cancels a screenshot rather than turning the pointer off.
-        setEscEnabled(menuRects.isEmpty && !ownMenuOpen && !through && !inputTap.capturing && !textEditor.isEditing)
+        // While the loupe is on, Esc turns it off even when other keys go to your apps.
+        setEscEnabled(menuRects.isEmpty && !ownMenuOpen && (!through || armView.loupe.isOn) && !inputTap.capturing
+                      && !textEditor.isEditing)
 
         if normal != normalCursor {
             let at = "at \(Int(mouse.x)),\(Int(mouse.y))"
@@ -1008,16 +1010,18 @@ final class OverlayController {
             Log.write(normal ? "real cursor (\(why)) \(at)" : "pointer back \(at)")
             normalCursor = normal
             armView.pointerHidden = normal && !(inputTap.capturing && Preferences.handInScreenshots)
-            // The loupe stays while only the interact key brought the cursor back, so you can ⌥-scroll its
-            // magnification and click what it magnifies.
-            armView.loupe.suppressed = armView.pointerHidden
-                && !(interacting && !overMenu && !ownMenuOpen && !overCover && !inputTap.capturing)
             if normal {
                 CursorHider.show()
             } else {
                 CursorHider.hide()
             }
         }
+
+        // The loupe stays while only the interact key brought the cursor back, so you can ⌥-scroll its
+        // magnification and click what it magnifies. It steps aside over the toolbar, which it would cover.
+        let overToolbar = toolbar.revealed && toolbar.frame.insetBy(dx: -12, dy: -12).contains(mouse)
+        armView.loupe.suppressed = overToolbar || (armView.pointerHidden
+            && !(interacting && !overMenu && !ownMenuOpen && !overCover && !inputTap.capturing))
 
         var rects = (extraPassThrough?() ?? []).map(OverlayController.cgRect)
         rects.append(OverlayController.cgRect(menuBar))
@@ -1060,7 +1064,15 @@ final class OverlayController {
     private func setEscEnabled(_ enabled: Bool) {
         if enabled && isActive && escHotKey == nil {
             escHotKey = HotKeyCenter.shared.register(keyCode: UInt32(kVK_Escape), modifiers: 0) { [weak self] in
-                self?.exit()
+                // The loupe goes first, since it hides what's under it; a second Esc turns the pointer off.
+                guard let self = self else {
+                    return
+                }
+                if self.armView.loupe.isOn {
+                    self.setLoupe(false)
+                } else {
+                    self.exit()
+                }
             }
         }
         if !enabled, let id = escHotKey {
