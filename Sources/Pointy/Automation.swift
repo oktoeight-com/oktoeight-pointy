@@ -35,6 +35,8 @@ final class Automation {
             overlay.clearInk()
         case "style":
             selectStyle(argument)
+        case "whiteboard":
+            setWhiteboard(argument)
         case "sound":
             setSound(argument)
         case "settings":
@@ -51,6 +53,24 @@ final class Automation {
         }
         overlay.pick(style)
         overlay.activate()
+    }
+
+    /// Opens the whiteboard on the pointer's display, turning Pointy on first if needed.
+    private func setWhiteboard(_ value: String?) {
+        switch value {
+        case "off":
+            overlay.setWhiteboard(nil)
+        case "toggle", nil:
+            overlay.activate()
+            overlay.toggleWhiteboard()
+        case let name?:
+            guard let style = WhiteboardStyle(rawValue: name) else {
+                Log.write("unknown whiteboard: \(name)")
+                return
+            }
+            overlay.activate()
+            overlay.setWhiteboard(style)
+        }
     }
 
     private func setSound(_ value: String?) {

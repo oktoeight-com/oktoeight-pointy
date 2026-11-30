@@ -16,6 +16,9 @@ final class OverlayController {
     private var guardCursorUntil = Date.distantPast
     private var timer: Timer?
     private var currentFrame: CGRect?
+    /// Each display's drawings and whiteboard, made when the pointer first visits it while Pointy is on.
+    private var boards: [CGDirectDisplayID: Board] = [:]
+    private var currentDisplay: CGDirectDisplayID?
     private var downPoint: CGPoint?
     private var buttonSeenDown = false
     private var dragEvents = 0
@@ -201,11 +204,10 @@ final class OverlayController {
         toolbar.onRedo = { [weak self] in
             self?.armView.ink.redo()
         }
-        armView.ink.onHistoryChange = { [weak self] in
-            guard let self = self else {
-                return
-            }
-            self.toolbar.setHistory(canUndo: self.armView.ink.canUndo, canRedo: self.armView.ink.canRedo)
+        adopt(armView.ink)
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil,
+                                               queue: .main) { [weak self] _ in
+            self?.refreshBoards()
         }
         inputTap.onUndoKey = { [weak self] redo in
             if redo {
@@ -221,6 +223,9 @@ final class OverlayController {
             self.armView.spotlightOn.toggle()
             self.toolbar.setSpotlight(self.armView.spotlightOn)
             self.wake()
+        }
+        toolbar.onWhiteboard = { [weak self] style in
+            self?.setWhiteboard(style)
         }
         toolbar.onScreenshot = { [weak self] toFile in
             self?.takeScreenshot(toFile: toFile)
@@ -551,10 +556,95 @@ final class OverlayController {
         "held=\(armView.held) downPoint=\(downPoint != nil) drawing=\(armView.ink.isDrawing) strokes=\(inkStrokes)"
     }
 
-    /// Erase all, from the toolbar, the shortcut or a link. Undo brings it back.
+    /// Erase all, from the toolbar, the shortcut or a link: on every display, since the drawing you want
+    /// gone may be on the shared screen while the pointer is on another. Undo brings each one back.
     func clearInk() {
-        armView.ink.eraseAll()
+        let inks = boards.isEmpty ? [armView.ink] : boards.values.map(\.ink)
+        inks.forEach { $0.eraseAll() }
     }
+
+    /// Shows the toolbar's Undo and Redo for the ink being drawn on, whichever display or board it is.
+    private func adopt(_ ink: Ink) {
+        ink.onHistoryChange = { [weak self, weak ink] in
+            guard let self = self, let ink = ink, ink === self.armView.ink else {
+                return
+            }
+            self.toolbar.setHistory(canUndo: ink.canUndo, canRedo: ink.canRedo)
+        }
+    }
+
+    /// Moves the pointer's drawing to `screen`: the display it left keeps its ink on its board, and this
+    /// display's ink, kept on its board while the pointer was away, comes back to the overlay.
+    private func switchBoard(to screen: NSScreen) {
+        guard let id = Board.displayID(screen) else {
+            return
+        }
+        if let old = currentDisplay.flatMap({ boards[$0] }), old.display != id {
+            old.park(armView.ink)
+        }
+        let board = boards[id] ?? {
+            let made = Board(screen: screen, display: id)
+            adopt(made.screenInk)
+            adopt(made.boardInk)
+            boards[id] = made
+            return made
+        }()
+        currentDisplay = id
+        board.park(nil)
+        armView.setInk(board.ink)
+        toolbar.setWhiteboard(board.style)
+        toolbar.setHistory(canUndo: board.ink.canUndo, canRedo: board.ink.canRedo)
+        refreshBoards()
+    }
+
+    /// Shows the boards that hold something: a whiteboard, or a display's ink while the pointer is on
+    /// another. Boards of displays that were unplugged go.
+    private func refreshBoards() {
+        let screens = Dictionary(NSScreen.screens.compactMap { s in Board.displayID(s).map { ($0, s) } },
+                                 uniquingKeysWith: { a, _ in a })
+        for (id, board) in boards {
+            guard let screen = screens[id] else {
+                board.reset()
+                boards[id] = nil
+                continue
+            }
+            if isActive && (board.style != nil || id != currentDisplay) {
+                board.show(on: screen)
+            } else {
+                board.hide()
+            }
+        }
+    }
+
+    /// Opens the whiteboard in `style` on the pointer's display, or closes it with nil. The whiteboard
+    /// has its own drawing; closing it brings the screen's drawing back.
+    func setWhiteboard(_ style: WhiteboardStyle?) {
+        guard isActive, let board = currentDisplay.flatMap({ boards[$0] }) else {
+            return
+        }
+        textEditor.commit()
+        if let style = style {
+            Preferences.whiteboardStyle = style
+            // Opening a board means drawing on it, so clicks stop going through to apps.
+            if inputTap.clickThrough {
+                setClickThrough(false)
+            }
+        }
+        board.setStyle(style)
+        armView.setInk(board.ink)
+        toolbar.setWhiteboard(style)
+        toolbar.setHistory(canUndo: board.ink.canUndo, canRedo: board.ink.canRedo)
+        refreshBoards()
+        wake()
+    }
+
+    /// The whiteboard on the pointer's display, for the shortcut and links: opens the last style, or closes it.
+    func toggleWhiteboard() {
+        let open = currentDisplay.flatMap { boards[$0] }?.style != nil
+        setWhiteboard(open ? nil : Preferences.whiteboardStyle)
+    }
+
+    var whiteboardStyle: WhiteboardStyle? { currentDisplay.flatMap { boards[$0] }?.style }
 
     /// Set while a screenshot is taken, so the toolbar and the tool badge stay out of it.
     private var shooting = false
@@ -804,7 +894,11 @@ final class OverlayController {
             activity = nil
         }
         resetPress()
+        boards.values.forEach { $0.reset() }
+        boards = [:]
+        currentDisplay = nil
         armView.ink.clear()
+        toolbar.setWhiteboard(nil)
         armView.spotlightOn = false
         toolbar.setSpotlight(false)
         inputTap.undoKeys = false
@@ -1122,12 +1216,16 @@ final class OverlayController {
 
         if currentFrame != screen.frame {
             let moving = currentFrame != nil
+            // Text being typed goes on the display it was started on, so place it before leaving.
+            if moving {
+                textEditor.commit()
+            }
             currentFrame = screen.frame
             if moving {
                 release()
                 revealUntil = Date().addingTimeInterval(1.5)
             }
-            armView.ink.clear()
+            switchBoard(to: screen)
             window.setFrame(screen.frame, display: false)
             armView.frame = NSRect(origin: .zero, size: screen.frame.size)
             toolbar.place(on: screen)

@@ -3,12 +3,13 @@ import AppKit
 /// What a drag draws: a freehand line, a rectangle from corner to corner, or a level highlighter stroke.
 /// The text tool types text, and moves and resizes text already placed.
 enum InkTool: CaseIterable {
-    case pen, rectangle, highlighter, eraser, text, stamp
+    case pen, rectangle, ellipse, highlighter, eraser, text, stamp
 
     var title: String {
         switch self {
         case .pen: return "Pen"
         case .rectangle: return "Rectangle"
+        case .ellipse: return "Ellipse"
         case .highlighter: return "Highlighter"
         case .eraser: return "Eraser"
         case .text: return "Text: click to type, drag text to move it"
@@ -20,6 +21,7 @@ enum InkTool: CaseIterable {
         switch self {
         case .pen: return "scribble"
         case .rectangle: return "rectangle"
+        case .ellipse: return "oval"
         case .highlighter: return "highlighter"
         case .eraser: return "eraser"
         case .text: return "textformat"
@@ -470,6 +472,10 @@ final class Ink {
             switch strokeTool {
             case .rectangle:
                 return 2 * (abs(last.x - first.x) + abs(last.y - first.y))
+            case .ellipse:
+                // Ramanujan's approximation of the perimeter.
+                let a = abs(last.x - first.x) / 2, b = abs(last.y - first.y) / 2
+                return .pi * (3 * (a + b) - ((3 * a + b) * (a + 3 * b)).squareRoot())
             case .highlighter:
                 break
             case .pen where isArrow:
@@ -560,6 +566,11 @@ final class Ink {
             let last = points.last ?? first
             path.addRect(CGRect(x: min(first.x, last.x), y: min(first.y, last.y),
                                 width: abs(last.x - first.x), height: abs(last.y - first.y)))
+        case .ellipse:
+            // Drawn in the box dragged out, like the rectangle, starting at the top so a trail eraser
+            // goes round it the way a hand would.
+            path = CGMutablePath()
+            path.addLines(between: ellipsePoints(first, points.last ?? first))
         case .highlighter:
             path = CGMutablePath()
             if let lines = textLines {
@@ -590,6 +601,17 @@ final class Ink {
         }
     }
 
+    /// The ellipse in the box from `a` to `b`, as points close enough together to draw it with straight lines.
+    private func ellipsePoints(_ a: CGPoint, _ b: CGPoint) -> [CGPoint] {
+        let c = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        let rx = abs(b.x - a.x) / 2, ry = abs(b.y - a.y) / 2
+        let count = max(24, Int((max(rx, ry) * 0.8).rounded()))
+        return (0...count).map { i in
+            let t = CGFloat.pi / 2 - 2 * .pi * CGFloat(i) / CGFloat(count)
+            return CGPoint(x: c.x + rx * cos(t), y: c.y + ry * sin(t))
+        }
+    }
+
     /// The stroke as lines of points, close enough together along curves that straight pieces follow
     /// them, and how far along it the line is settled: a new point only changes the line after that.
     private func polylines() -> (lines: [[CGPoint]], settled: CGFloat) {
@@ -599,6 +621,8 @@ final class Ink {
         switch strokeTool {
         case .rectangle:
             return ([[first, CGPoint(x: last.x, y: first.y), last, CGPoint(x: first.x, y: last.y), first]], 0)
+        case .ellipse:
+            return ([ellipsePoints(first, last)], 0)
         case .pen where isArrow:
             var lines = [[first, last]]
             let length = hypot(last.x - first.x, last.y - first.y)

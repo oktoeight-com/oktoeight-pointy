@@ -110,7 +110,7 @@ enum Preferences {
         case handSound = "sound.hands"
         case tapSound, interactKeepsHand, pointerMode, turnOnAtLaunch, doubleShiftClickThrough, interactKey
         case inkChoice, showToolbar, showMenuBarIcon, showInkButton, pointerStyle
-        case restFade, restFadeSeconds, handInScreenshots, textFont
+        case restFade, restFadeSeconds, handInScreenshots, textFont, shapeTool, whiteboardStyle
     }
 
     /// Registers the defaults that aren't false or empty the first time a setting is read.
@@ -264,6 +264,18 @@ enum Preferences {
 
     /// The text tool's size follows the pen size: about 22, 32 and 44 points.
     static var textSize: CGFloat { (32 * CGFloat(penSize).squareRoot()).rounded() }
+
+    /// The shape the toolbar's shape button draws: a rectangle or an ellipse.
+    static var shapeTool: InkTool {
+        get { defaults.string(forKey: Key.shapeTool.rawValue) == "ellipse" ? .ellipse : .rectangle }
+        set { set(newValue == .ellipse ? "ellipse" : "rectangle", .shapeTool) }
+    }
+
+    /// The whiteboard last opened, which the shortcut and links open again.
+    static var whiteboardStyle: WhiteboardStyle {
+        get { defaults.string(forKey: Key.whiteboardStyle.rawValue).flatMap(WhiteboardStyle.init(rawValue:)) ?? .white }
+        set { set(newValue.rawValue, .whiteboardStyle) }
+    }
 
     static var showToolbar: Bool {
         get { bool(.showToolbar) }

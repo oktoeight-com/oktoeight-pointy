@@ -16,7 +16,8 @@ final class ArmView: NSView {
     private let gripFollow: CGFloat = 0.08
     private let liftFrac: CGFloat = 0.06
 
-    let ink = Ink()
+    /// The drawing on the display the pointer is on. Each display has its own (see Board).
+    private(set) var ink = Ink()
     var held = false
     var inkWidth: CGFloat { max(2, max(3, bounds.height * 0.0055) * Preferences.penSize) }
 
@@ -118,6 +119,23 @@ final class ArmView: NSView {
                 self.aim(cursor: cursor)
             }
         }
+    }
+
+    /// Draws with `newInk` from now on, carrying the tool and colour over. The old ink's layer is
+    /// taken out, for its display's board to keep.
+    func setInk(_ newInk: Ink) {
+        guard newInk !== ink else {
+            return
+        }
+        newInk.tool = ink.tool
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        ink.layer.removeFromSuperlayer()
+        layer?.insertSublayer(newInk.layer, at: 0)
+        CATransaction.commit()
+        ink = newInk
+        updateInkColor()
+        applyBackingScale()
     }
 
     func updateInkColor() {

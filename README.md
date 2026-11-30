@@ -154,6 +154,7 @@ open -g pointy://toggle
 |---|---|
 | `pointy://on`, `pointy://off`, `pointy://toggle` | Turn the pointer on, off, or flip it |
 | `pointy://clear` | Clear the drawing |
+| `pointy://whiteboard`, `pointy://whiteboard/white`, `/black`, `/glass`, `/off` | Open or close the whiteboard on the pointer's display |
 | `pointy://style/<id>` | Pick a hand by its id, such as `robot`, and turn it on |
 | `pointy://sound/on`, `pointy://sound/off`, `pointy://sound/toggle` | Tap sound |
 | `pointy://settings` | Open Settings |

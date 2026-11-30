@@ -7,6 +7,8 @@ final class Toolbar {
     var onUndo: (() -> Void)?
     var onRedo: (() -> Void)?
     var onSpotlight: (() -> Void)?
+    /// Opens the whiteboard in a style, or closes it with nil.
+    var onWhiteboard: ((WhiteboardStyle?) -> Void)?
     /// Takes a screenshot: to a file when true, else to the clipboard.
     var onScreenshot: ((Bool) -> Void)?
     var onToggleClicks: (() -> Void)?
@@ -140,7 +142,7 @@ final class Toolbar {
     static let penSizes: [(title: String, size: Double)] = [("Thin", 0.55), ("Medium", 1), ("Thick", 1.9)]
     /// The small panel above the toolbar: the ink colours and sizes, or the ways lines fade.
     private enum TrayKind {
-        case ink, fade, font, hands, screenshot
+        case ink, fade, font, hands, screenshot, shape, whiteboard
     }
     private var openTray: TrayKind?
     private var inkOpen: Bool { openTray == .ink }
@@ -152,6 +154,10 @@ final class Toolbar {
     private let redoButton = Toolbar.makeButton(symbol: "arrow.uturn.forward", tip: "Redo  (⇧⌘Z)")
     private let spotlightButton = Toolbar.makeButton(symbol: "flashlight.off.fill", tip: "Spotlight: dim everything but the pointer")
     private let cameraButton = Toolbar.makeButton(symbol: "camera.viewfinder", tip: "Screenshot with your drawing")
+    private let whiteboardButton = Toolbar.makeButton(symbol: "rectangle.inset.filled", tip: "Whiteboard")
+    private var whiteboard: WhiteboardStyle?
+    private var whiteboardButtons: [WhiteboardStyle: Button] = [:]
+    private var shapeButtons: [InkTool: Button] = [:]
     private var clicksThrough = false
     private var currentTool = InkTool.pen
     /// How lines fade, the same choices as in Settings. A label is drawn as text, a symbol as an icon.
@@ -188,17 +194,19 @@ final class Toolbar {
             self?.onToggleClicks?()
         }
         stack.addArrangedSubview(cursorButton)
-        for tool in InkTool.allCases {
-            let b = Toolbar.makeButton(symbol: tool.symbol, tip: tool.title)
+        // The ellipse shares the rectangle's button, which draws whichever shape was picked last.
+        for tool in InkTool.allCases where tool != .ellipse {
+            let b = Toolbar.makeButton(symbol: tool.symbol, tip: tool == .rectangle ? Toolbar.shapeTip : tool.title)
             b.onPress = { [weak self] in
                 guard let self = self else {
                     return
                 }
-                self.onTool?(tool)
-                // The text tool's fonts open with it, and a second click closes them.
-                if tool == .text {
-                    self.setTray(self.openTray == .font ? nil : .font)
-                } else if self.openTray == .font {
+                self.onTool?(tool == .rectangle ? Preferences.shapeTool : tool)
+                // The text tool's fonts and the shapes open with their button, and a second click closes them.
+                let own: TrayKind? = tool == .text ? .font : tool == .rectangle ? .shape : nil
+                if let own = own {
+                    self.setTray(self.openTray == own ? nil : own)
+                } else if self.openTray == .font || self.openTray == .shape {
                     self.setTray(nil)
                 }
             }
@@ -239,6 +247,20 @@ final class Toolbar {
             self?.onSpotlight?()
         }
         stack.addArrangedSubview(spotlightButton)
+        // Opens the last whiteboard with its styles to switch between, and a second click closes it.
+        whiteboardButton.onPress = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            if self.whiteboard == nil {
+                self.onWhiteboard?(Preferences.whiteboardStyle)
+                self.setTray(.whiteboard)
+            } else {
+                self.onWhiteboard?(nil)
+                self.setTray(nil)
+            }
+        }
+        stack.addArrangedSubview(whiteboardButton)
         cameraButton.onPress = { [weak self] in
             guard let self = self else {
                 return
@@ -344,6 +366,7 @@ final class Toolbar {
         refreshFade()
         refreshHand()
         cameraButton.lit = openTray == .screenshot
+        refreshWhiteboard()
     }
 
     /// A click outside the toolbar closes its open tray.
@@ -386,6 +409,24 @@ final class Toolbar {
         redoButton.contentTintColor = NSColor(white: 1, alpha: canRedo ? 0.85 : 0.3)
     }
 
+    /// Shows whether the whiteboard is open on the pointer's display, and in which style.
+    func setWhiteboard(_ style: WhiteboardStyle?) {
+        whiteboard = style
+        if style == nil && openTray == .whiteboard {
+            setTray(nil)
+        }
+        refreshWhiteboard()
+    }
+
+    private func refreshWhiteboard() {
+        whiteboardButton.lit = whiteboard != nil || openTray == .whiteboard
+        for (style, b) in whiteboardButtons {
+            b.lit = style == whiteboard
+        }
+    }
+
+    private static let shapeTip = "Shapes: rectangle or ellipse"
+
     func setSpotlight(_ on: Bool) {
         let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
         spotlightButton.image = NSImage(systemSymbolName: on ? "flashlight.on.fill" : "flashlight.off.fill",
@@ -415,6 +456,8 @@ final class Toolbar {
         case .font: anchor = toolButtons[.text] ?? inkButton
         case .hands: anchor = handButton
         case .screenshot: anchor = cameraButton
+        case .shape: anchor = toolButtons[.rectangle] ?? inkButton
+        case .whiteboard: anchor = whiteboardButton
         }
         panel.layoutIfNeeded()
         let r = panel.convertToScreen(anchor.convert(anchor.bounds, to: nil))
@@ -432,6 +475,8 @@ final class Toolbar {
         fadeButtons = []
         fontButtons = [:]
         pickerButtons = [:]
+        shapeButtons = [:]
+        whiteboardButtons = [:]
         let round = { (b: Button) in b.layer?.cornerRadius = 15 }
         switch kind {
         case .ink:
@@ -489,6 +534,28 @@ final class Toolbar {
                 grid.addArrangedSubview(row)
             }
             trayStack.addArrangedSubview(grid)
+        case .shape:
+            for shape in [InkTool.rectangle, .ellipse] {
+                let b = Toolbar.makeButton(symbol: shape.symbol, tip: shape.title, side: 34)
+                b.onPress = { [weak self] in
+                    Preferences.shapeTool = shape
+                    self?.onTool?(shape)
+                    self?.setTray(nil)
+                }
+                shapeButtons[shape] = b
+                trayStack.addArrangedSubview(b)
+            }
+        case .whiteboard:
+            for style in WhiteboardStyle.allCases {
+                let b = Toolbar.makeButton(image: Toolbar.boardDot(style), tip: style.title, side: 30)
+                b.onPress = { [weak self] in
+                    self?.onWhiteboard?(style)
+                    self?.setTray(nil)
+                }
+                round(b)
+                whiteboardButtons[style] = b
+                trayStack.addArrangedSubview(b)
+            }
         case .screenshot:
             let copy = Toolbar.makeButton(symbol: "doc.on.clipboard", tip: "Copy a screenshot to the clipboard", side: 34)
             copy.onPress = { [weak self] in
@@ -612,12 +679,15 @@ final class Toolbar {
     private func refreshTools() {
         cursorButton.lit = clicksThrough
         for (t, b) in toolButtons {
-            b.lit = !clicksThrough && t == currentTool
+            b.lit = !clicksThrough && (t == currentTool || (t == .rectangle && currentTool == .ellipse))
+        }
+        for (t, b) in shapeButtons {
+            b.lit = t == currentTool
         }
     }
 
     enum Part {
-        case bar, inkTray, fadeTray, handsTray, hint
+        case bar, inkTray, fadeTray, handsTray, shapeTray, whiteboardTray, hint
     }
 
     /// Renders one part on a dark backdrop, for --toolbar-test.
@@ -634,6 +704,12 @@ final class Toolbar {
             window = tray
         case .handsTray:
             setTray(.hands)
+            window = tray
+        case .shapeTray:
+            setTray(.shape)
+            window = tray
+        case .whiteboardTray:
+            setTray(.whiteboard)
             window = tray
         case .hint:
             window = hint
@@ -707,6 +783,10 @@ final class Toolbar {
 
     func select(_ tool: InkTool) {
         currentTool = tool
+        if tool == .rectangle || tool == .ellipse, let b = toolButtons[.rectangle] {
+            let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+            b.image = NSImage(systemSymbolName: tool.symbol, accessibilityDescription: Toolbar.shapeTip)?.withSymbolConfiguration(config)
+        }
         refreshTools()
     }
 
@@ -817,6 +897,30 @@ final class Toolbar {
             let size = s.size()
             s.draw(at: CGPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2))
             return true
+        }
+    }
+
+    /// The whiteboard's colour as a dot: white, black, or frosted glass.
+    private static func boardDot(_ style: WhiteboardStyle) -> NSImage {
+        dot { c, r in
+            let oval = NSBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            switch style {
+            case .white:
+                NSColor.white.setFill()
+                oval.fill()
+            case .black:
+                NSColor(white: 0.07, alpha: 1).setFill()
+                oval.fill()
+                NSColor(white: 1, alpha: 0.35).setStroke()
+                oval.lineWidth = 1.5
+                oval.stroke()
+            case .glass:
+                let glass = NSGradient(colors: [NSColor(white: 1, alpha: 0.75), NSColor(white: 1, alpha: 0.2)])
+                glass?.draw(in: oval, angle: -60)
+                NSColor(white: 1, alpha: 0.6).setStroke()
+                oval.lineWidth = 1.5
+                oval.stroke()
+            }
         }
     }
 

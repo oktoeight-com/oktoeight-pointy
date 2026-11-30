@@ -57,6 +57,13 @@ if CommandLine.arguments.contains("--toolbar-test") {
     if CommandLine.arguments.contains("--fade") {
         writePNG(bar.snapshot(.fadeTray), to: out.replacingOccurrences(of: ".png", with: "-fade.png"))
     }
+    if CommandLine.arguments.contains("--shapes") {
+        writePNG(bar.snapshot(.shapeTray), to: out.replacingOccurrences(of: ".png", with: "-shapes.png"))
+    }
+    if CommandLine.arguments.contains("--whiteboard") {
+        bar.setWhiteboard(.glass)
+        writePNG(bar.snapshot(.whiteboardTray), to: out.replacingOccurrences(of: ".png", with: "-whiteboard.png"))
+    }
     if CommandLine.arguments.contains("--hands") {
         writePNG(bar.snapshot(.handsTray), to: out.replacingOccurrences(of: ".png", with: "-hands.png"))
     }
