@@ -13,6 +13,7 @@ final class Toolbar {
     /// Takes a screenshot: to a file when true, else to the clipboard.
     var onScreenshot: ((Bool) -> Void)?
     var onToggleClicks: (() -> Void)?
+    var onHide: (() -> Void)?
     var onExit: (() -> Void)?
     var onFixPermission: (() -> Void)?
 
@@ -317,6 +318,11 @@ final class Toolbar {
             self.setTray(self.openTray == .screenshot ? nil : .screenshot)
         }
         stack.addArrangedSubview(cameraButton)
+        let hide = Toolbar.makeButton(symbol: "chevron.down", tip: "Hide the toolbar  (\(Preferences.toolbarShortcut.display))")
+        hide.onPress = { [weak self] in
+            self?.onHide?()
+        }
+        stack.addArrangedSubview(hide)
         let exit = Toolbar.makeButton(symbol: "xmark", tip: "Exit  (Esc)")
         exit.onPress = { [weak self] in
             self?.onExit?()

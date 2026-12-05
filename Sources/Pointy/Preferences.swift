@@ -11,11 +11,12 @@ struct Shortcut: Equatable {
     static let clearDefault = Shortcut(keyCode: UInt32(kVK_ANSI_X), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥X")
     static let loupeDefault = Shortcut(keyCode: UInt32(kVK_ANSI_Z), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥Z")
     static let whiteboardDefault = Shortcut(keyCode: UInt32(kVK_ANSI_W), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥W")
+    static let toolbarDefault = Shortcut(keyCode: UInt32(kVK_ANSI_T), modifiers: UInt32(controlKey | optionKey), display: "⌃⌥T")
 }
 
 /// The global shortcuts, each saved and registered on its own.
 enum ShortcutKind: CaseIterable {
-    case toggle, clear, loupe, whiteboard
+    case toggle, clear, loupe, whiteboard, toolbar
 
     /// What the shortcut does, to finish "the shortcut to …".
     var job: String {
@@ -24,6 +25,7 @@ enum ShortcutKind: CaseIterable {
         case .clear: return "clear the drawing"
         case .loupe: return "turn the loupe on or off"
         case .whiteboard: return "open or close the whiteboard"
+        case .toolbar: return "hide or show the toolbar"
         }
     }
 
@@ -33,6 +35,7 @@ enum ShortcutKind: CaseIterable {
         case .clear: return .clearDefault
         case .loupe: return .loupeDefault
         case .whiteboard: return .whiteboardDefault
+        case .toolbar: return .toolbarDefault
         }
     }
 }
@@ -134,6 +137,7 @@ enum Preferences {
         case clearShortcut = "shortcut.clear"
         case loupeShortcut = "shortcut.loupe"
         case whiteboardShortcut = "shortcut.whiteboard"
+        case toolbarShortcut = "shortcut.toolbar"
         case pointerSize, showShadow, fadeSeconds, penSize, trailDelay, trailSpeed, swingHeight, tapRing, screenshotFolder
         case handSound = "sound.hands"
         case tapSound, interactKeepsHand, pointerMode, turnOnAtLaunch, doubleShiftClickThrough, interactKey
@@ -189,12 +193,18 @@ enum Preferences {
         set { saveShortcut(newValue, .whiteboardShortcut) }
     }
 
+    static var toolbarShortcut: Shortcut {
+        get { loadShortcut(.toolbarShortcut) ?? .toolbarDefault }
+        set { saveShortcut(newValue, .toolbarShortcut) }
+    }
+
     static func shortcut(_ kind: ShortcutKind) -> Shortcut {
         switch kind {
         case .toggle: return toggleShortcut
         case .clear: return clearShortcut
         case .loupe: return loupeShortcut
         case .whiteboard: return whiteboardShortcut
+        case .toolbar: return toolbarShortcut
         }
     }
 
@@ -204,6 +214,7 @@ enum Preferences {
         case .clear: clearShortcut = s
         case .loupe: loupeShortcut = s
         case .whiteboard: whiteboardShortcut = s
+        case .toolbar: toolbarShortcut = s
         }
     }
 

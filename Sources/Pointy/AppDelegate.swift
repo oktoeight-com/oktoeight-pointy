@@ -192,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         toggleItem?.title = "\(on ? "Turn Pointer Off" : "Turn Pointer On")    \(Preferences.toggleShortcut.display)"
         clearItem?.title = "Clear Drawing    \(Preferences.clearShortcut.display)"
         soundItem?.state = overlay.soundOn ? .on : .off
-        toolbarItem?.state = Preferences.showToolbar ? .on : .off
+        toolbarItem?.state = overlay.toolbarShown ? .on : .off
         permissionItem?.isHidden = AXIsProcessTrusted()
     }
 
@@ -230,6 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .whiteboard:
             overlay.activate()
             overlay.toggleWhiteboard()
+        case .toolbar: overlay.toggleToolbar()
         }
     }
 
@@ -251,7 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggleToolbar() {
-        Preferences.showToolbar.toggle()
+        overlay.setToolbarShown(!overlay.toolbarShown, saved: true)
     }
 
     @objc func openSettings() {

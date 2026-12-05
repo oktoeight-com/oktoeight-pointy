@@ -31,6 +31,8 @@ final class OverlayController {
     /// The placed text being edited again; hidden until the edit is placed or cancelled.
     private var editingText: CATextLayer?
     private var revealUntil = Date.distantPast
+    /// Set by the toolbar's hide button and its shortcut for as long as the pointer stays on, over the setting.
+    private var toolbarShownForNow: Bool?
     private var normalCursor = false
     private var ownMenuOpen = false
     private var menuRects: [CGRect] = []
@@ -257,6 +259,9 @@ final class OverlayController {
         }
         toolbar.onScreenshot = { [weak self] toFile in
             self?.takeScreenshot(toFile: toFile)
+        }
+        toolbar.onHide = { [weak self] in
+            self?.setToolbarShown(false)
         }
         toolbar.onExit = { [weak self] in
             self?.exit()
@@ -692,6 +697,34 @@ final class OverlayController {
 
     var whiteboardStyle: WhiteboardStyle? { currentDisplay.flatMap { boards[$0] }?.style }
 
+    /// Whether the toolbar pops up near the bottom of the screen: the setting, unless hidden or shown for now.
+    var toolbarShown: Bool { toolbarShownForNow ?? Preferences.showToolbar }
+
+    /// Hides or shows the toolbar until the pointer turns off, or for good when `saved` (the menu's Show Toolbar).
+    func setToolbarShown(_ shown: Bool, saved: Bool = false) {
+        toolbarShownForNow = saved ? nil : shown
+        if saved {
+            Preferences.showToolbar = shown
+        }
+        guard isActive else {
+            return
+        }
+        revealUntil = shown ? Date().addingTimeInterval(3) : .distantPast
+        tick()
+        if shown {
+            toolbar.hideHint()
+        } else {
+            toolbar.showHint([(Preferences.toolbarShortcut.display, "brings the toolbar back")], for: 2.5)
+        }
+    }
+
+    /// For the shortcut: hides the toolbar while the pointer is on, or shows it again.
+    func toggleToolbar() {
+        if isActive {
+            setToolbarShown(!toolbarShown)
+        }
+    }
+
     func toggleLoupe() {
         setLoupe(!(isActive && armView.loupe.isOn))
     }
@@ -919,6 +952,7 @@ final class OverlayController {
         }
         isActive = true
         resumeAfterSystem = false
+        toolbarShownForNow = nil
         currentFrame = nil
         tapSound.warm()
         // Before the first tick, which reads them to decide whether Esc turns the pointer off.
@@ -1074,7 +1108,7 @@ final class OverlayController {
         let f = toolbar.frame
         let near = f.insetBy(dx: -80, dy: 0).union(f.offsetBy(dx: 0, dy: 90)).insetBy(dx: 0, dy: -10).contains(mouse)
         let needsPermission = !inputTap.isInstalled
-        toolbar.setRevealed(needsPermission || (Preferences.showToolbar && !drawing && (near || Date() < revealUntil)))
+        toolbar.setRevealed(needsPermission || (toolbarShown && !drawing && (near || Date() < revealUntil)))
     }
 
     /// Lists open menus and windows in front of the overlay, often while a menu is likely and rarely otherwise.

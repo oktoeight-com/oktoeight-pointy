@@ -95,6 +95,7 @@ right-click the menu bar icon and choose **Check for Updates**.
 | **⌃⌥X** | Clear the drawing |
 | **⌃⌥Z** | Turn the loupe on or off |
 | **⌃⌥W** | Open or close the whiteboard |
+| **⌃⌥T** | Hide or show the toolbar while the pointer is on |
 | Hold **⌥** and scroll | Change the loupe's magnification, while it's on |
 | **Esc** | Close the loupe, spotlight and whiteboard; with none of them open, clear the drawing and turn the pointer off |
 
@@ -123,9 +124,11 @@ the screen for the toolbar:
   **Settings → Appearance**.
 - **Screenshot.** Copies the screen with your drawing to the clipboard, or saves it to the folder set
   in **Settings → Drawing** (the Desktop at first). The toolbar stays out of the picture.
+- **Chevron.** Hides the toolbar, so you can click what's under it. **⌃⌥T** brings it back, and it's
+  back the next time you turn the pointer on.
 - **×.** Clears the drawing and turns the pointer off.
 
-To hide the toolbar, turn off **Show Toolbar** in the menu bar icon's right-click menu.
+To hide the toolbar for good, turn off **Show Toolbar** in the menu bar icon's right-click menu.
 
 macOS screenshots still work while the pointer is on: ⇧⌘4, ⇧⌘5 and CleanShot X's own shortcuts get
 the normal crosshair. Settings can keep the hand on screen so it shows in the shot.

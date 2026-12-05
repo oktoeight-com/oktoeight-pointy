@@ -93,6 +93,9 @@ private struct GeneralPage: View {
                 Row("Open or close the whiteboard", detail: "White, black or glass, on the display the pointer is on.") {
                     ShortcutField(shortcut: Preferences.whiteboardShortcut, model: model) { model.applyShortcut($0, for: .whiteboard) }
                 }
+                Row("Hide or show the toolbar", detail: "For now, while the pointer is on. It's back the next time you turn the pointer on.") {
+                    ShortcutField(shortcut: Preferences.toolbarShortcut, model: model) { model.applyShortcut($0, for: .toolbar) }
+                }
             }
             if let error = model.shortcutError {
                 Text(error).font(.system(size: 12)).foregroundColor(.red)
